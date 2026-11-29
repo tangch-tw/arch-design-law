@@ -1,0 +1,2059 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f4d3d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>都市設計審議檢核系統　以新北市為例｜建築設計課</title>
+<style>
+:root{--bg:#f7f5f0;--card:#ffffff;--ink:#272521;--dim:#6b655c;--line:#e0dbd1;
+--green:#1f4d3d;--green2:#2c6b55;--amber:#8a6000;--amberbg:#fdf6e3;
+--rose:#8c2f39;--rosebg:#fbeef0;--sky:#1b4f72;--skybg:#eaf2f8;--mark:#ffe9a8;}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--ink);
+font:16px/1.75 "Microsoft JhengHei","微軟正黑體","Noto Sans TC","PingFang TC",system-ui,sans-serif;
+-webkit-text-size-adjust:100%;}
+a{color:var(--green2);}
+header{background:var(--green);color:#fff;padding:18px 16px 15px;}
+header .inner{max-width:1040px;margin:0 auto;}
+header h1{margin:0;font-size:21.8px;letter-spacing:.4px;}
+header .sub{font-size:14.9px;opacity:.9;margin:4px 0 0;}
+header .org{font-size:13.8px;opacity:.82;margin-top:7px;line-height:1.7;}
+header .org a{color:#cfe3d8;}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px 40px;}
+.who{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:16px 0 10px;
+display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;}
+.who .f{display:flex;flex-direction:column;}
+.who label{font-size:13.2px;color:var(--dim);margin-bottom:3px;}
+.who input{font:inherit;font-size:14.9px;padding:6px 8px;border:1px solid var(--line);border-radius:5px;}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 6px;}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 10px;text-align:center;}
+.stat b{display:block;font-size:19.5px;color:var(--green);line-height:1.35;}
+.stat span{font-size:13.2px;color:var(--dim);}
+.bar{height:7px;background:#e6e2d9;border-radius:99px;overflow:hidden;margin-bottom:14px;}
+.bar i{display:block;height:100%;background:var(--green2);width:0;transition:width .25s;}
+.toolbar{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0;}
+button{font:inherit;font-size:14.4px;padding:7px 12px;border-radius:6px;border:1px solid var(--line);
+background:var(--card);color:var(--ink);cursor:pointer;}
+button:hover{border-color:var(--green2);}
+button.p{background:var(--green);color:#fff;border-color:var(--green);}
+button.o{background:var(--amberbg);color:var(--amber);border-color:#e0cfa0;}
+.sbtn.on{background:#eaf1ed;border-color:var(--green2);color:var(--green);font-weight:700;}
+.note{background:var(--amberbg);border-left:4px solid var(--amber);border-radius:0 6px 6px 0;
+padding:11px 13px;margin:14px 0 18px;font-size:14.9px;line-height:1.8;}
+.note b{display:block;margin-bottom:3px;color:var(--amber);}
+.note.blue{background:var(--skybg);border-left-color:var(--sky);}
+.note.blue b{color:var(--sky);}
+.casebox{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:13px 15px;margin:14px 0 6px;}
+.casebox h2{margin:0 0 9px;font-size:17.8px;color:var(--green);}
+.casebox table{width:100%;border-collapse:collapse;font-size:14.9px;}
+.casebox th{text-align:left;vertical-align:top;white-space:nowrap;color:var(--dim);font-weight:400;
+padding:5px 14px 5px 0;width:1%;border-bottom:1px solid #f0ece4;}
+.casebox td{padding:5px 0;border-bottom:1px solid #f0ece4;line-height:1.75;}
+.casebox tr:last-child th,.casebox tr:last-child td{border-bottom:none;}
+.casebox .cn{font-size:13.8px;color:var(--dim);margin:9px 0 0;line-height:1.8;}
+h2.sec{font-size:17.8px;margin:26px 0 6px;padding-left:10px;border-left:5px solid var(--green);line-height:1.5;}
+.secintro{margin:0 0 12px 15px;font-size:14.4px;color:var(--dim);line-height:1.8;}
+.item{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:13px 14px;margin-bottom:12px;}
+.item.done{border-color:#bcd0c6;background:#fbfdfc;}
+.head{display:flex;gap:9px;align-items:flex-start;margin-bottom:5px;}
+.chk{display:flex;align-items:center;gap:6px;cursor:pointer;padding-top:2px;}
+.chk input{width:19px;height:19px;accent-color:var(--green);}
+.no{font-size:13.2px;color:var(--dim);font-variant-numeric:tabular-nums;}
+.head h3{margin:0;font-size:16.7px;line-height:1.6;}
+.desc{margin:0 0 7px;font-size:15.5px;line-height:1.85;}
+.laws{margin:0 0 10px;font-size:14.4px;color:var(--dim);line-height:1.8;}
+.tag{display:inline-block;background:var(--skybg);color:var(--sky);border:1px solid #c6d9e8;
+border-radius:4px;padding:0 6px;margin-right:6px;font-size:13.2px;}
+.verify{display:grid;grid-template-columns:1fr 1fr;gap:9px;border-top:1px dashed var(--line);padding-top:10px;}
+.verify .f{display:flex;flex-direction:column;}
+.verify .wide{grid-column:1 / -1;}
+.verify label{font-size:13.2px;color:var(--dim);margin-bottom:3px;}
+.verify select,.verify input,.verify textarea{font:inherit;font-size:14.4px;padding:6px 8px;
+border:1px solid var(--line);border-radius:5px;background:#fff;width:100%;resize:vertical;color:var(--ink);}
+.verify select[data-v="相符"]{border-color:var(--green2);}
+.verify select[data-v="不符"]{border-color:var(--rose);color:var(--rose);background:var(--rosebg);}
+.verify select[data-v="有誤"]{border-color:var(--rose);color:var(--rose);background:var(--rosebg);}
+@media (max-width:640px){.stats{grid-template-columns:repeat(2,1fr);} .verify{grid-template-columns:1fr;}
+.casebox th{white-space:normal;}}
+footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-size:13.2px;color:var(--dim);line-height:1.8;}
+@media print{button,.toolbar{display:none;} .item{page-break-inside:avoid;} body{background:#fff;}}
+</style>
+</head>
+<body>
+<header><div class="inner">
+  <h1>都市設計審議檢核系統　以新北市為例</h1>
+  <p class="sub">建築設計課　基地位於都審指定地區時的設計重點　｜　共 72 項</p>
+  <div class="org">中國科技大學　規劃與設計學院　建築系　｜　法規查證基準日 2026-11-29　｜
+    <a href="https://tangch-tw.github.io/arch-design-law/">回法規導航</a>　<a href="https://tangch-tw.github.io/arch-ai-hub/">AI 教學工具入口</a></div>
+</div></header>
+
+<div class="wrap">
+
+  <div class="note">
+    <b>先確認基地在不在審議範圍，再談設計</b>
+    都市設計審議的決議會回頭改變量體、退縮、動線與開放空間配置，因此屬於設計的前置條件。選基地時若落在都審指定地區，第一章的八項判定要先做完，再進入設計發展。判定錯誤，整套設計都要重來。
+  </div>
+
+  <div class="casebox">
+    <h2>範例基地（真實地段地號）</h2>
+    <table><tr><th>基地位置</th><td>新北市八里區訊塘段 12 地號</td></tr><tr><th>所屬都市計畫</th><td>臺北港特定區計畫（建築開發行為應全區都市設計審議地區）</td></tr><tr><th>土地使用分區</th><td>第二種住宅區</td></tr><tr><th>建蔽率／容積率</th><td>建蔽率 40%，容積率 200%</td></tr><tr><th>應辦都審之依據</th><td>變更臺北港特定區計畫細部計畫（土地使用分區管制要點第二次通盤檢討）書所定，應先經都設會依「新北市都市設計審議原則」及「臺北港特定區都市設計準則」審議通過後始得發照建築</td></tr><tr><th>適用審議原則</th><td>新北市都市設計審議原則（114.08.25 修正）＋臺北港特定區都市設計準則</td></tr><tr><th>議程所載開發型態</th><td>地上 14 層、地下 3 層集合住宅，一樓為管委會空間與店舖，基地面積約 2,141 平方公尺</td></tr></table>
+    <p class="cn">以上分區與強度取自新北市都市設計及土地使用開發許可審議會公開議程所載之案由。開發商與建築師事務所名稱不予列出。學生選定基地後，仍須自行至新北市都市計畫查詢系統核對現行分區、強度與土管要點版本。</p>
+  </div>
+
+  <div class="who">
+    <div class="f"><label>姓名</label><input type="text" id="sname" placeholder="請填寫"></div>
+    <div class="f"><label>學號</label><input type="text" id="sid" placeholder="請填寫"></div>
+    <div class="f"><label>基地地段地號</label><input type="text" id="slot" placeholder="例：新北市八里區訊塘段 12 地號"></div>
+    <div class="f"><label>所屬都市計畫</label><input type="text" id="splan" placeholder="例：臺北港特定區計畫"></div>
+    <div class="f"><label>土地使用分區／強度</label><input type="text" id="szone" placeholder="例：第二種住宅區　建蔽率 40%　容積率 200%"></div>
+    <div class="f"><label>檢核日期</label><input type="text" id="sdate" placeholder="例：2026-12-05"></div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b id="n1">72</b><span>檢核總項數</span></div>
+    <div class="stat"><b id="n2">0</b><span>已完成檢核</span></div>
+    <div class="stat"><b id="n3">0</b><span>已完成查證</span></div>
+    <div class="stat"><b id="n4">0</b><span>本案不符須修正</span></div>
+  </div>
+  <div class="bar"><i id="pbar"></i></div>
+
+  <div class="toolbar">
+    <button class="sbtn on" data-sec="all">全部顯示</button><button class="sbtn" data-sec="0">一、基地是否應辦理都市設計審議</button><button class="sbtn" data-sec="1">二、公共開放空間系統</button><button class="sbtn" data-sec="2">三、人行空間及步道系統</button><button class="sbtn" data-sec="3">四、交通運輸系統</button><button class="sbtn" data-sec="4">五、建築基地細分與規模限制</button><button class="sbtn" data-sec="5">六、建築量體、高度、造型與色彩</button><button class="sbtn" data-sec="6">七、環境保護設施</button><button class="sbtn" data-sec="7">八、景觀計畫</button><button class="sbtn" data-sec="8">九、管理維護計畫與報告書文件</button>
+  </div>
+  <div class="toolbar">
+    <button class="p" id="exp">匯出查證紀錄</button>
+    <button id="prt">列印／存成 PDF</button>
+    <button class="o" id="clr">清除本機填答</button>
+  </div>
+
+  <div class="note blue">
+    <b>這份清單怎麼用</b>
+    每一項的「依據」是起草時列出的參考，不保證正確，也不保證是現行版本。都市設計相關規定分散在新北市都市設計審議原則、各地區專屬審議原則或要點、該都市計畫區土管要點、都市計畫法新北市施行細則與建築技術規則，彼此會互相援引。請逐項點開連結或到城鄉發展局網站核對，把實際查到的點次與版本日期填進去，並把本案的實際數值一併記下。查證結果選「本案不符」時，請在備註寫下打算怎麼改設計。
+  </div>
+
+  <h2 class="sec" data-sec="0">一、基地是否應辦理都市設計審議</h2><p class="secintro" data-sec="0">這是設計的第一步。先確認基地落在哪一個都市計畫區，再判斷是否應辦都審。判斷錯誤，後面整套設計都要重來。</p><article class="item" data-sec="0" id="q01">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q01"><span class="no">01</span></label>
+    <h3>查明基地所屬的都市計畫區</h3>
+  </div>
+  <p class="desc">是否應辦都審由基地所屬的都市計畫區決定，行政區只是通訊地址。同一個行政區內往往有數個都市計畫區，各自的規定互不相同。以八里區為例，八里、八里（龍形）都市計畫已於 109 年 3 月經公告廢止納入都審範圍，但同在八里區的臺北港特定區仍屬建築開發行為應全區都審地區。</p>
+  <p class="laws"><span class="tag">依據</span>新北市政府城鄉發展局都市設計專區公告；新北市都市設計審議實施範圍</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q01">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q01" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q01" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q01" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q01" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="0" id="q02">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q02"><span class="no">02</span></label>
+    <h3>確認是否位於「應全區都市設計審議」地區</h3>
+  </div>
+  <p class="desc">下列地區的建築開發行為全區皆應辦理都審：新板特區、臺北大學特定區、新莊副都心、新莊（頭前地區）、三重（二重疏洪道兩側）、三重（重陽重劃區）、臺北港特定區、中和華中 BT 等。學生選基地時，選在這些地區可確保一定落在審議範圍內。</p>
+  <p class="laws"><span class="tag">依據</span>新北市都市設計審議實施範圍（101.04.01 版）三、建築開發行為應都市設計審議地區</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q02">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q02" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q02" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q02" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q02" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="0" id="q03">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q03"><span class="no">03</span></label>
+    <h3>檢核規模門檻：基地面積與總樓地板面積</h3>
+  </div>
+  <p class="desc">依都市計畫土管要點規定條件的都市計畫地區，申請基地面積大於 6,000 平方公尺且總樓地板面積大於 30,000 平方公尺者應辦都審。</p>
+  <p class="laws"><span class="tag">依據</span>新北市都市設計審議實施範圍一、（一）；<a href="https://law.moj.gov.tw/" target="_blank" rel="noopener">都市計畫法新北市施行細則</a></p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q03">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q03" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q03" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q03" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q03" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="0" id="q04">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q04"><span class="no">04</span></label>
+    <h3>檢核容積門檻：申請容積是否達基準容積 1.5 倍</h3>
+  </div>
+  <p class="desc">申請容積達基準容積 1.5 倍以上之建築基地應辦都審。申請容積移轉、開放空間獎勵、大規模開發獎勵合併計算後常會跨過這條線。</p>
+  <p class="laws"><span class="tag">依據</span>新北市都市設計審議實施範圍一、（五）</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q04">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q04" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q04" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q04" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q04" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="0" id="q05">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q05"><span class="no">05</span></label>
+    <h3>檢核其他應辦事由</h3>
+  </div>
+  <p class="desc">都市更新單元、風景區、保護區建築面積 200 平方公尺以上之開發申請、樓地板面積 6,000 平方公尺以上之立體停車場（建築物附屬停車場除外）、廣場面積達 6,000 平方公尺以上、公園面積達 10,000 平方公尺以上、工程預算 3,000 萬元以上之公有建築物及 5,000 萬元以上之公共設施，均應辦都審。</p>
+  <p class="laws"><span class="tag">依據</span>新北市都市設計審議實施範圍一、（二）至（九）</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q05">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q05" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q05" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q05" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q05" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="0" id="q06">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q06"><span class="no">06</span></label>
+    <h3>查明該都市計畫區有無專屬的都市設計審議原則或準則</h3>
+  </div>
+  <p class="desc">除新北市都市設計審議原則外，部分地區另訂專屬規定，例如臺北港特定區都市設計審議原則、新莊區（副都市中心地區）審議要點、板橋（江翠北側地區）審議原則、鶯歌（鳳鳴地區）審議原則、塭仔圳重要廊道及軸線審議原則、林口特定區工業區提高容積率審議原則等。兩者併行時以專屬規定優先，未規定者回歸新北市都市設計審議原則。</p>
+  <p class="laws"><span class="tag">依據</span>新北市政府城鄉發展局都市設計專區所列各地區審議原則或要點</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q06">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q06" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q06" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q06" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q06" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="0" id="q07">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q07"><span class="no">07</span></label>
+    <h3>判斷本案適用的審議層級與流程</h3>
+  </div>
+  <p class="desc">基地面積大於 6,000 平方公尺且總樓地板面積大於 30,000 平方公尺者，應經專案小組審議後提大會審議；未達者得由小組審議通過及核備後提大會報告。位於整體開發地區、基地未達 6,000 平方公尺或總樓地板未達 30,000 平方公尺且用途為住宅或店鋪者，適用簡化流程。申請容積在基準容積以下、七層樓以下、基地面積 2,000 平方公尺以下三項同時符合者，亦適用簡化流程。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計及土地使用開發許可審議作業要點</a>（114.6.9 修正）第三點</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q07">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q07" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q07" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q07" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q07" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="0" id="q08">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q08"><span class="no">08</span></label>
+    <h3>確認土管要點中「應經都設會審議通過始得發照建築」的條文位置</h3>
+  </div>
+  <p class="desc">多數特定區的土管要點會直接載明此一要求。以臺北港特定區為例，變更臺北港特定區計畫細部計畫（土地使用分區管制要點第二次通盤檢討）書載有應先經都設會依新北市都市設計審議原則及臺北港特定區都市設計準則審議通過後始得發照建築之規定。點次版本請自行以現行公告版核對。</p>
+  <p class="laws"><span class="tag">依據</span>變更臺北港特定區計畫細部計畫（土地使用分區管制要點第二次通盤檢討）書</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q08">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q08" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q08" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q08" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q08" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><h2 class="sec" data-sec="1">二、公共開放空間系統</h2><p class="secintro" data-sec="1">都審最常被要求修正的一塊。核心概念是：開放空間的服務對象為不特定民眾，住戶專屬的休憩需求須另外安排。</p><article class="item" data-sec="1" id="q09">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q09"><span class="no">09</span></label>
+    <h3>開放空間須具公共性、開放性、服務性與可及性</h3>
+  </div>
+  <p class="desc">供不特定民眾休憩與使用，不得設置阻隔設施，並應考量無障礙環境設計。實務上以圍籬、植栽帶、高差阻斷通行者，都會被要求修正。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>二、（一）1</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q09">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q09" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q09" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q09" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q09" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="1" id="q10">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q10"><span class="no">10</span></label>
+    <h3>沿街步道式開放空間的有效值計算</h3>
+  </div>
+  <p class="desc">申請獎勵寬度 6 公尺以下部分有效值為 1.5，超過 6 公尺部分有效值為 1.0。超過 6 公尺的部分若不符開放性、可及性、通透性原則，會被要求改為廣場式。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>二、（一）2（1）；建築技術規則建築設計施工編第十五章</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q10">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q10" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q10" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q10" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q10" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="1" id="q11">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q11"><span class="no">11</span></label>
+    <h3>廣場式開放空間的有效獎勵深度</h3>
+  </div>
+  <p class="desc">有效獎勵深度應在 10 公尺以下，超過部分原則不予獎勵。以車道分隔之廣場仍須符合規定尺寸與面積。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>二、（一）2（2）</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q11">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q11" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q11" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q11" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q11" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="1" id="q12">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q12"><span class="no">12</span></label>
+    <h3>車道與住宅主要出入口應扣除有效獎勵面積</h3>
+  </div>
+  <p class="desc">車道出入口扣除車道實際寬度，住宅主要出入口扣除 1.5 公尺寬度。這一項幾乎每案都會被抓。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>二、（一）2</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q12">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q12" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q12" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q12" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q12" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="1" id="q13">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q13"><span class="no">13</span></label>
+    <h3>一樓為住宅用途者須留設 2 公尺緩衝空間</h3>
+  </div>
+  <p class="desc">自牆面線全長留設 2 公尺緩衝空間，該範圍不計獎勵及有效面積。基地內通路與高層建築緩衝空間亦不計獎勵。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>二、（一）2</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q13">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q13" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q13" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q13" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q13" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="1" id="q14">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q14"><span class="no">14</span></label>
+    <h3>景觀及救災間隔的退縮規定</h3>
+  </div>
+  <p class="desc">建築物須自基地境界線退縮淨寬 1.5 公尺以上。基地面寬 10 至未滿 14 公尺者雙側各留淨寬 1 公尺以上；面寬 7 至未滿 10 公尺者單側留淨寬 1.5 公尺以上；面寬未滿 7 公尺者單側留淨寬 1 公尺以上。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>二、（二）</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q14">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q14" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q14" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q14" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q14" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="1" id="q15">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q15"><span class="no">15</span></label>
+    <h3>防災通道的鋪面、淨寬與淨高</h3>
+  </div>
+  <p class="desc">鋪面須配合周邊整體設計，淨寬與淨高須符合防災需求，基地內開放空間位置應配合防災通道配置。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>二、（三）</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q15">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q15" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q15" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q15" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q15" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="1" id="q16">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q16"><span class="no">16</span></label>
+    <h3>開放空間範圍內不得設置的構造物</h3>
+  </div>
+  <p class="desc">除景觀植栽與街道家具外，不得設置地下停車場坡道、樓板、雨庇、陽台、通排氣口等構造物。開放空間上方應淨空，設計圖說須套繪標示含門窗軌跡在內的淨空範圍。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>二、（四）</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q16">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q16" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q16" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q16" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q16" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="1" id="q17">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q17"><span class="no">17</span></label>
+    <h3>臨開放空間及建築線之擋土牆高度</h3>
+  </div>
+  <p class="desc">第一進擋土牆高度須低於 60 公分。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>二、（一）2</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q17">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q17" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q17" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q17" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q17" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><h2 class="sec" data-sec="2">三、人行空間及步道系統</h2><p class="secintro" data-sec="2">公私界面的設計。委員看的是人從人行道走到基地內會不會卡住、會不會被迫繞路或上下階。</p><article class="item" data-sec="2" id="q18">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q18"><span class="no">18</span></label>
+    <h3>臨路退縮與人行道寬度</h3>
+  </div>
+  <p class="desc">臨 10 公尺以上道路且未留設騎樓者，臨路側至少退縮 4 公尺以上無遮簷人行道及綠帶；臨未達 10 公尺道路者，至少留設 2 公尺以上人行步道。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>三、（一）1</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q18">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q18" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q18" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q18" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q18" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="2" id="q19">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q19"><span class="no">19</span></label>
+    <h3>高程順平與橫向坡度</h3>
+  </div>
+  <p class="desc">人行步道或開放空間高程應與公有人行道一致並順平；沿街式開放空間橫向坡度以不大於 2.5% 為原則，其餘不大於 4%。地面應與鄰接建築基地之人行步道接觸面順平；無銜接人行道者，應高出道路境界處 10 至 20 公分。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>三、（一）2</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q19">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q19" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q19" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q19" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q19" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="2" id="q20">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q20"><span class="no">20</span></label>
+    <h3>臨街轉角應規劃街角廣場</h3>
+  </div>
+  <p class="desc">開發基地臨街道轉角處應就交通設施、遮蔭性植栽及行車視距整體考量規劃街角廣場，並洽交通主管機關確認行穿線劃設方式及位置。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>三、（一）3</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q20">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q20" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q20" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q20" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q20" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="2" id="q21">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q21"><span class="no">21</span></label>
+    <h3>車道穿越人行空間的處理</h3>
+  </div>
+  <p class="desc">須採防滑鋪面，高程與人行空間一致。設計圖上出現高差（例如 +70）會被要求修正。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>三、（一）4</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q21">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q21" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q21" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q21" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q21" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="2" id="q22">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q22"><span class="no">22</span></label>
+    <h3>步道與綠帶的照明方式</h3>
+  </div>
+  <p class="desc">公眾使用之步道與綠帶照明以設置高燈為主，不得設置投射燈。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>三、（一）5</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q22">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q22" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q22" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q22" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q22" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="2" id="q23">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q23"><span class="no">23</span></label>
+    <h3>人行空間不得設置招牌廣告</h3>
+  </div>
+  <p class="desc">人行空間（含綠帶）原則不得設置招牌廣告及樹立廣告。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>三、（一）6</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q23">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q23" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q23" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q23" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q23" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="2" id="q24">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q24"><span class="no">24</span></label>
+    <h3>地下室通風口的方向</h3>
+  </div>
+  <p class="desc">地下室通風系統應結合建築設計；設於外部者，排風方向不得面對人行空間。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>三、（一）7</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q24">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q24" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q24" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q24" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q24" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="2" id="q25">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q25"><span class="no">25</span></label>
+    <h3>套繪周邊既有設施與全街廓高程</h3>
+  </div>
+  <p class="desc">應套繪標示周邊既有人行道、設施、候車亭、廣告物、沿街喬木及全街廓高程。都審看的是基地以外，所有建築圖都應擴大範圍到基地以外。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>三、（一）8；新北市三重區富貴段都市設計審議重點原則一</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q25">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q25" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q25" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q25" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q25" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><h2 class="sec" data-sec="3">四、交通運輸系統</h2><p class="secintro" data-sec="3">交通局的書面意見幾乎每案都有，且要求具體到圖面。</p><article class="item" data-sec="3" id="q26">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q26"><span class="no">26</span></label>
+    <h3>停車數量與配置原則</h3>
+  </div>
+  <p class="desc">每戶設一機車位；汽車位未達規劃戶數者，規劃之汽車位計入法定汽車位；汽、機車位以平面為原則。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>四、（一）1</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q26">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q26" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q26" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q26" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q26" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="3" id="q27">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q27"><span class="no">27</span></label>
+    <h3>小坪數單元的停車折減</h3>
+  </div>
+  <p class="desc">單戶專有面積 66 平方公尺以下者，以 0.66 倍計算車位需求，機車以每單元一位為原則；汽車折減數量應以自行車或機車位補足。須經都設會同意。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>四、（一）2</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q27">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q27" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q27" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q27" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q27" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="3" id="q28">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q28"><span class="no">28</span></label>
+    <h3>車道出入口數量與寬度</h3>
+  </div>
+  <p class="desc">每宗基地原則設一處車道出入口，停車超過 500 部、基地超過 1 萬平方公尺或特殊使用者例外。穿越人行空間之車道寬度縮減為 6 公尺以下；機車超過 100 部者得為 8 公尺以下。車道出入口截角半徑應小於 1.5 公尺。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>四、（二）1、2</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q28">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q28" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q28" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q28" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q28" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="3" id="q29">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q29"><span class="no">29</span></label>
+    <h3>坡道起點前的平地緩衝</h3>
+  </div>
+  <p class="desc">坡道起點至人行空間等範圍間須留 6 公尺平地緩衝，停車 50 部以下得為 4 公尺，兩側以植栽或設施區隔。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>四、（二）3</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q29">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q29" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q29" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q29" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q29" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="3" id="q30">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q30"><span class="no">30</span></label>
+    <h3>機車位與迎賓車道</h3>
+  </div>
+  <p class="desc">機車位集中設於地下一層；地面層原則不設迎賓車道，大量集結疏散之公共建築除外。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>四、（二）4、5</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q30">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q30" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q30" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q30" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q30" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="3" id="q31">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q31"><span class="no">31</span></label>
+    <h3>電動車充電設施</h3>
+  </div>
+  <p class="desc">觀光旅館、大型商場、廠辦園區、公有建築、捷運設施、醫院等，法定汽車位至少 30% 應留設電動車充電設施管線及裝置空間，並應考量公車、捷運接駁、計程車、大客車停等區，內化大眾運具動線。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>四、（二）6</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q31">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q31" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q31" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q31" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q31" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="3" id="q32">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q32"><span class="no">32</span></label>
+    <h3>自行車停車空間</h3>
+  </div>
+  <p class="desc">停放於地面層室內或地下一層，採坡道時坡度不超過 1:10；數量為法定機車數量的 25%，單層停放。自行車應規劃合理之出入動線並鄰近升降機集中配置。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>四、（三）</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q32">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q32" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q32" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q32" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q32" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="3" id="q33">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q33"><span class="no">33</span></label>
+    <h3>社區使用車位與外送臨停空間</h3>
+  </div>
+  <p class="desc">裝卸、訪客臨停、垃圾車暫停車位不計入法定及自設車數，管理規約須加註不得銷售轉移；規劃十戶以下建築物除外，其餘依法定車位數加計 2%（小數點無條件進位）。物流、送餐、接送臨停空間應於基地內與車道出入口整併內化設置，實務上交通局常要求於平面層車道出入口處規劃 2.5 乘 6 公尺短時臨停空間。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>四、（四）</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q33">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q33" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q33" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q33" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q33" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="3" id="q34">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q34"><span class="no">34</span></label>
+    <h3>交通局要求的圖面內容</h3>
+  </div>
+  <p class="desc">停車場出入口應清楚圖示破口寬度、車道寬度與坡度、轉彎處 5 公尺截角圓弧、60 度視距分析、進出最大型車輛轉彎軌跡分析，並於停車場出口處繪設停止線與停車再開標誌。</p>
+  <p class="laws"><span class="tag">依據</span>新北市政府交通局都審書面意見常見要求事項</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q34">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q34" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q34" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q34" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q34" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><h2 class="sec" data-sec="4">五、建築基地細分與規模限制</h2><p class="secintro" data-sec="4">獎勵與容積移轉的檢討位置。數字錯一個，整份報告書的容積檢討都要重算。</p><article class="item" data-sec="4" id="q35">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q35"><span class="no">35</span></label>
+    <h3>山坡地基地的容積獎勵限制</h3>
+  </div>
+  <p class="desc">平均坡度超過 30% 且未逾 55%（四、五級坡）之基地面積，不得加計容積獎勵值及容積移轉量。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>五、（一）</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q35">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q35" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q35" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q35" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q35" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="4" id="q36">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q36"><span class="no">36</span></label>
+    <h3>容積移轉的適用條件</h3>
+  </div>
+  <p class="desc">依新北市政府辦理都市計畫容積移轉申請移入容積量體評定原則辦理。採機械式停車者須符合基地面積小於 1,500 平方公尺、申請容積未達基準容積 1.5 倍，且不得以繳納代金方式辦理。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>五、（二）</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q36">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q36" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q36" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q36" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q36" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="4" id="q37">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q37"><span class="no">37</span></label>
+    <h3>接受基地的積分上限</h3>
+  </div>
+  <p class="desc">採坡道並留設平地緩衝者 50%；採機械升降並留設寬、深各 6 公尺以上等候空間者 25%。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>五、（二）</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q37">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q37" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q37" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q37" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q37" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="4" id="q38">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q38"><span class="no">38</span></label>
+    <h3>商業樓層的配置與區隔</h3>
+  </div>
+  <p class="desc">商業樓層自地面層連續設置；住商分棟時，商業棟設於主要道路側。商業樓層不得作管委會空間使用；立面與住宅區隔，出入與垂直動線獨立。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>五、（三）1、2</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q38">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q38" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q38" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q38" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q38" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="4" id="q39">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q39"><span class="no">39</span></label>
+    <h3>公益性設施的計算與捐贈</h3>
+  </div>
+  <p class="desc">依建築專有面積計算獎勵，不含露臺、雨遮、陽台、公共設施，並無償登記予本市。除社會住宅外應設獨立出入口。附屬停車空間一併捐贈，不另計獎勵，且不得扣除免設停車面積。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>五、（四）</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q39">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q39" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q39" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q39" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q39" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="4" id="q40">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q40"><span class="no">40</span></label>
+    <h3>機房的集中設置</h3>
+  </div>
+  <p class="desc">每層集中留設一處，由公共服務核進出；住宅建築於每棟集中設於一處，不得設於住宅單元內；機房須檢附設備配置平面。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>五、（五）</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q40">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q40" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q40" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q40" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q40" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="4" id="q41">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q41"><span class="no">41</span></label>
+    <h3>各項獎勵與容積移轉的總和上限</h3>
+  </div>
+  <p class="desc">須依該都市計畫區土管要點規定檢討。以臺北港特定區為例，各項獎勵及容積移轉總和不得超過基準容積的 50%，另訂有綜合設計獎勵上限基準容積 15%、大規模整體開發獎勵分級（2,400 至 3,000 平方公尺 2%、3,000 至 5,000 平方公尺 5%、5,000 平方公尺以上 10%、5,000 平方公尺以上且全街廓開發 15%）。各區規定不同，務必查本區土管。</p>
+  <p class="laws"><span class="tag">依據</span>變更臺北港特定區計畫細部計畫（土地使用分區管制要點第二次通盤檢討）書第九點至第十二點</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q41">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q41" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q41" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q41" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q41" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><h2 class="sec" data-sec="5">六、建築量體、高度、造型與色彩</h2><p class="secintro" data-sec="5">這一類最容易被說「再研議」，因為判斷帶有主觀性。用周邊環境條件說明設計理由，比用形容詞有效。</p><article class="item" data-sec="5" id="q42">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q42"><span class="no">42</span></label>
+    <h3>十層以上建築的天際線檢討</h3>
+  </div>
+  <p class="desc">樓層達 10 層以上者，需檢討與鄰近建築之天際線和諧關係。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>六、（一）</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q42">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q42" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q42" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q42" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q42" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="5" id="q43">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q43"><span class="no">43</span></label>
+    <h3>風格、立面、外牆材質與色彩</h3>
+  </div>
+  <p class="desc">應考量環境協調及地區特性；影響都市景觀之立面應以正面處理。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>六、（二）1、2</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q43">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q43" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q43" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q43" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q43" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="5" id="q44">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q44"><span class="no">44</span></label>
+    <h3>空調主機與設備管線的位置</h3>
+  </div>
+  <p class="desc">位置應考量安全與維護並依建管規定遮蔽美化。緊鄰開放空間設置的空調主機常被要求移位，以降低人行空間壓迫。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>六、（二）3</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q44">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q44" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q44" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q44" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q44" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="5" id="q45">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q45"><span class="no">45</span></label>
+    <h3>陽臺與屋頂設備</h3>
+  </div>
+  <p class="desc">臨水岸及景觀側避免工作陽臺；工作陽臺與設備管線應遮蔽美化。裝飾性構造物依相關要點檢討；屋頂水塔及機電設備應遮蔽美化。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>六、（二）4、5</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q45">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q45" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q45" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q45" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q45" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="5" id="q46">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q46"><span class="no">46</span></label>
+    <h3>夜間照明計畫</h3>
+  </div>
+  <p class="desc">以不同時點表現建築特色；商業區、主要幹道、水岸及地標區位應特別考量外觀照明；一樓商業使用部分須規劃夜間全時段照明。實務上沿街店鋪常被要求以櫥窗設計取代鐵捲門。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>六、（二）6</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q46">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q46" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q46" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q46" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q46" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="5" id="q47">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q47"><span class="no">47</span></label>
+    <h3>廣告招牌的限制</h3>
+  </div>
+  <p class="desc">僅百貨商場及企業總部得設樹立廣告；LED 電視牆避免設於影響交通節點處及臨住宅側。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>六、（二）7</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q47">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q47" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q47" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q47" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q47" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="5" id="q48">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q48"><span class="no">48</span></label>
+    <h3>輕量型鋼結構的立面處理</h3>
+  </div>
+  <p class="desc">整體開發地區除臨時建築外，應避免鐵皮等臨時形式；立面須以開窗、凹凸設計避免大面積單一，並搭配屋簷、格柵、遮陽等構造；色彩宜採中低明度、低彩度。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>六、（二）8</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q48">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q48" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q48" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q48" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q48" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="5" id="q49">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q49"><span class="no">49</span></label>
+    <h3>水岸建築的量體配置</h3>
+  </div>
+  <p class="desc">適用淡水河、大漢溪、新店溪、基隆河、景美溪、三峽河、二重疏洪道第一街廓，且基地平均寬度大於 15 公尺者。整體開發地區各幢立面總寬度與基地平均寬度之比例應小於 70%，裙樓高度 12 公尺以下不在此限；其他非整體開發地區，面臨環河道路及河岸第一排者建築對角線不超過 50 公尺，其餘基地採錯落型式留設風廊並逐層退縮。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>六、（三）1、2</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q49">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q49" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q49" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q49" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q49" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="5" id="q50">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q50"><span class="no">50</span></label>
+    <h3>水平向連續牆面長度</h3>
+  </div>
+  <p class="desc">住宅區及商業區不超過 60 公尺；工業區不超過 80 公尺。工業廠房立面總寬比例不大於 85%。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>六、（三）3、4</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q50">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q50" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q50" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q50" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q50" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><h2 class="sec" data-sec="6">七、環境保護設施</h2><p class="secintro" data-sec="6">量體小但常被退件。垃圾與資源回收的動線要能讓清運車進得來。</p><article class="item" data-sec="6" id="q51">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q51"><span class="no">51</span></label>
+    <h3>資源回收與垃圾暫存空間</h3>
+  </div>
+  <p class="desc">應設置合理空間並說明清運方法；優先設於地下一層，考量可及性、安全性及清運車道淨寬淨高；設於一樓時應妥善圍蔽。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>七、（一）</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q51">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q51" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q51" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q51" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q51" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="6" id="q52">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q52"><span class="no">52</span></label>
+    <h3>低衝擊開發設計</h3>
+  </div>
+  <p class="desc">排水以樹穴、草溝或降低高度等方式遲滯雨水逕流；境界線旁加設草溝或粗礫石滲透側溝。另須依新北市透水保水自治條例檢討。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>七、（二）；<a href="https://law.moj.gov.tw/" target="_blank" rel="noopener">新北市透水保水自治條例</a></p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q52">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q52" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q52" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q52" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q52" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="6" id="q53">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q53"><span class="no">53</span></label>
+    <h3>無法設置屋頂綠化或綠能時的替代方案</h3>
+  </div>
+  <p class="desc">經同意可增加地面層綠覆率、喬木加倍設置，或採垂直綠化替代。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>七、（三）</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q53">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q53" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q53" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q53" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q53" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="6" id="q54">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q54"><span class="no">54</span></label>
+    <h3>環境影響評估的認定</h3>
+  </div>
+  <p class="desc">依開發行為應實施環境影響評估細目及範圍認定標準檢核是否須辦環評，並於報告書載明認定結果。後續變更若達認定標準，仍應實施環評。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://law.moj.gov.tw/" target="_blank" rel="noopener">開發行為應實施環境影響評估細目及範圍認定標準</a></p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q54">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q54" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q54" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q54" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q54" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><h2 class="sec" data-sec="7">八、景觀計畫</h2><p class="secintro" data-sec="7">數字最多的一類，也是最容易一次改對的一類。把覆土深度、米高徑、綠覆率算式寫清楚，可以少掉一輪。</p><article class="item" data-sec="7" id="q55">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q55"><span class="no">55</span></label>
+    <h3>樹種選擇與複層植栽</h3>
+  </div>
+  <p class="desc">依當地生態氣候選擇樹種，採複層植栽。喬木米高徑應達 8 公分以上。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>八、（一）1、2</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q55">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q55" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q55" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q55" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q55" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="7" id="q56">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q56"><span class="no">56</span></label>
+    <h3>覆土深度與喬木數量</h3>
+  </div>
+  <p class="desc">喬木覆土大於 1.5 公尺、灌木大於 0.6 公尺、地被大於 0.3 公尺；每滿 36 平方公尺綠化面積種植喬木一棵；樹冠底離地淨高 2.5 公尺以上；樹穴覆土淨寬不小於 1.5 公尺；地下室範圍採降版設計。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>八、（一）3</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q56">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q56" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q56" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q56" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q56" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="7" id="q57">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q57"><span class="no">57</span></label>
+    <h3>人行空間綠帶的限制</h3>
+  </div>
+  <p class="desc">不得設置高出地面之樹圍石、花台。基地內人行道退縮寬度達 6 公尺以上者，應設雙排大型喬木。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>八、（一）4、5</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q57">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q57" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q57" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q57" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q57" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="7" id="q58">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q58"><span class="no">58</span></label>
+    <h3>與鄰地的延續性</h3>
+  </div>
+  <p class="desc">沿街步道式開放空間或綠帶須延續鄰地樹型與樹穴位置；基地內樹木種植位置應與原有行道樹錯開，避免互相影響生長空間。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>八、（一）6</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q58">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q58" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q58" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q58" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q58" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="7" id="q59">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q59"><span class="no">59</span></label>
+    <h3>既有喬木的保存</h3>
+  </div>
+  <p class="desc">既有喬木應盡量保存，需遷植者須說明樹種、方式及位置；符合樹木保護條例者依該條例辦理。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>八、（一）7</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q59">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q59" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q59" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q59" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q59" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="7" id="q60">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q60"><span class="no">60</span></label>
+    <h3>垂直綠化的設置對象與範圍</h3>
+  </div>
+  <p class="desc">優先設置對象為公有建築、工業區大型工廠及辦公建築、企業總部、大型商場及旅館；至少一向立面，以各層使用單元長度的 30% 檢討設置範圍。灌木、懸垂或爬藤植物覆土寬深不低於 0.6 公尺；喬木不低於 1.2 公尺。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>八、（二）</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q60">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q60" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q60" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q60" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q60" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="7" id="q61">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q61"><span class="no">61</span></label>
+    <h3>綠覆率的計算方式</h3>
+  </div>
+  <p class="desc">喬木依附表一計算（米高徑 8 至 10 公分者樹冠直徑 1.5 公尺、綠覆面積 15 平方公尺；大於 10 公分者樹冠直徑 2 公尺、綠覆面積 20 平方公尺）；灌木以實際面積 50% 計算；地被以被覆面計算；植草磚以舖設面積 50% 計算；景觀生態池三分之一周長與原土層銜接者以面積 50% 計算；藤蔓以實際攀附面積計算。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>八、（五）及附表一</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q61">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q61" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q61" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q61" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q61" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="7" id="q62">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q62"><span class="no">62</span></label>
+    <h3>屋頂綠能與綠化的面積關係</h3>
+  </div>
+  <p class="desc">綠能設備面積不得大於綠化面積。屋頂綠化宜以在地喬灌木及地被植物作為生態棲地。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>八、（四）</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q62">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q62" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q62" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q62" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q62" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="7" id="q63">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q63"><span class="no">63</span></label>
+    <h3>圍牆與綠籬</h3>
+  </div>
+  <p class="desc">提供民眾洽公或集散之公有建築不得設圍牆，其餘公有建築可設綠籬；其他建築可設綠籬（含 120 公分以下鐵網）；有安全管理需求者，圍牆高不超過 120 公分，鏤空率達 70% 以上，牆基高不超過 20 公分。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>八、（六）</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q63">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q63" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q63" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q63" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q63" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="7" id="q64">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q64"><span class="no">64</span></label>
+    <h3>景觀圖說應標示的高程資訊</h3>
+  </div>
+  <p class="desc">景觀配置圖及景觀剖面圖應詳實標示基地內外相關高程（含鄰地及道路）、開放空間退縮、人行道寬度等尺寸；基地排水及高程系統圖應補充 GL±0 與 EL 之基準高程及基地內外各相關高程。景觀照明以高燈為主並平均分布。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>八、（一）；都審報告書範本第六章</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q64">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q64" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q64" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q64" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q64" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><h2 class="sec" data-sec="8">九、管理維護計畫與報告書文件</h2><p class="secintro" data-sec="8">報告書本身就是審議的對象。格式錯誤會讓實質內容根本進不了討論。</p><article class="item" data-sec="8" id="q65">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q65"><span class="no">65</span></label>
+    <h3>應敘明管理維護計畫的情形</h3>
+  </div>
+  <p class="desc">留設開放空間者應載明範圍、開放空間告示牌位置、管理維護基金金額；捐贈或設置公益空間、都市計畫變更回饋公共停車、垂直綠化等淨零碳設施之維護計畫均應敘明，以利管委會接管。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>九、（一）</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q65">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q65" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q65" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q65" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q65" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="8" id="q66">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q66"><span class="no">66</span></label>
+    <h3>管理維護事項應納入銷售契約</h3>
+  </div>
+  <p class="desc">上述事項應納入銷售契約，供買受人知悉。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計審議原則</a>九、（二）</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q66">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q66" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q66" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q66" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q66" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="8" id="q67">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q67"><span class="no">67</span></label>
+    <h3>公共開放空間管理維護基金的計算</h3>
+  </div>
+  <p class="desc">依新北市公共開放空間管理維護基金計算運用要點及附圖檢討；有效面積不計獎勵，申請基地規模獎勵應留設供公眾通行之面積，按該範圍面積每平方公尺新臺幣 6,500 元計算。金額標準請以現行要點核對。</p>
+  <p class="laws"><span class="tag">依據</span>新北市公共開放空間管理維護基金計算運用要點</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q67">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q67" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q67" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q67" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q67" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="8" id="q68">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q68"><span class="no">68</span></label>
+    <h3>報告書章節是否齊備</h3>
+  </div>
+  <p class="desc">依都審報告書範本編製，至少包含基地現況與環境分析、法令檢討、公共開放空間系統、交通與動線計畫、建築計畫、景觀計畫、管理維護計畫等章節，並附法令檢核表對應頁碼以供查核。</p>
+  <p class="laws"><span class="tag">依據</span>新北市都市設計審議報告書範本（107.05.16 修正）</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q68">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q68" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q68" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q68" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q68" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="8" id="q69">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q69"><span class="no">69</span></label>
+    <h3>法令檢討須列出計算式</h3>
+  </div>
+  <p class="desc">法規檢討應確實檢討計算式及說明，並確實回應報告書頁碼。建蔽率、容積率、開挖率、綠覆率、停車數量均須列式計算，不得只寫結論。</p>
+  <p class="laws"><span class="tag">依據</span>新北市政府城鄉發展局都審書面意見常見要求事項</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q69">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q69" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q69" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q69" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q69" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="8" id="q70">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q70"><span class="no">70</span></label>
+    <h3>申請獎勵項目前後必須一致</h3>
+  </div>
+  <p class="desc">封面申請項目、各章檢討內容與面積計算表之獎勵項目與數值必須一致。常見錯誤是封面申請了大規模開發獎勵，內文卻寫未申請獎勵容積。</p>
+  <p class="laws"><span class="tag">依據</span>新北市政府城鄉發展局都審書面意見常見要求事項</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q70">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q70" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q70" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q70" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q70" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="8" id="q71">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q71"><span class="no">71</span></label>
+    <h3>簽證與放寬事項的載明</h3>
+  </div>
+  <p class="desc">應依都市計畫法新北市施行細則、土地使用分區管制要點及都市設計審議原則確實檢討，並由建築師及專業技師簽證負責。申請放寬事項應以專章載明授權依據並詳細載明放寬事項。</p>
+  <p class="laws"><span class="tag">依據</span>新北市政府城鄉發展局都審決議常見記載事項</p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q71">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q71" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q71" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q71" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q71" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article><article class="item" data-sec="8" id="q72">
+  <div class="head">
+    <label class="chk"><input type="checkbox" data-f="done" data-id="q72"><span class="no">72</span></label>
+    <h3>核備後的期限</h3>
+  </div>
+  <p class="desc">都審申請案經核備後，申請人應自收受核備函之日起一年內申請建築執照；未依規定申請者，核備函自期間屆滿之次日起失其效力。</p>
+  <p class="laws"><span class="tag">依據</span><a href="https://www.planning.ntpc.gov.tw/home.jsp?id=1379c4800164fbbf" target="_blank" rel="noopener">新北市都市設計及土地使用開發許可審議作業要點</a></p>
+  <div class="verify">
+    <div class="f"><label>查證結果</label>
+      <select data-f="res" data-id="q72">
+        <option value="">尚未查證</option>
+        <option value="相符">已查證，本案相符</option>
+        <option value="不符">本案不符，須修正設計</option>
+        <option value="有誤">起草依據有誤，已更正</option>
+        <option value="不適用">本案不適用</option>
+      </select></div>
+    <div class="f"><label>實際查到的條號或點次</label>
+      <input type="text" data-f="art" data-id="q72" placeholder="例：新北市都市設計審議原則二、（一）2"></div>
+    <div class="f"><label>版本日期</label>
+      <input type="text" data-f="ver" data-id="q72" placeholder="例：114.08.25 修正"></div>
+    <div class="f"><label>本案數值</label>
+      <input type="text" data-f="val" data-id="q72" placeholder="例：退縮 4.0 公尺"></div>
+    <div class="f wide"><label>設計對應與備註</label>
+      <textarea data-f="note" data-id="q72" rows="2" placeholder="本案以什麼設計手法回應此項；或記下待確認之處"></textarea></div>
+  </div>
+</article>
+
+  <footer>
+    填答內容只存在這台裝置的瀏覽器中，不會上傳。換裝置或清除瀏覽器資料後會消失，請先用「匯出查證紀錄」保存。<br>
+    本工具僅供課程教學參考。都市設計審議的實際要求由新北市都市設計及土地使用開發許可審議會決議，各案不同；實際申請案件請以主管機關公告之最新規定及該基地所屬都市計畫書圖為準。<br>
+    主要參考：新北市都市設計審議原則（114.08.25 修正）、新北市都市設計及土地使用開發許可審議作業要點（114.6.9 修正）、新北市都市設計審議實施範圍、新北市都市設計審議報告書範本，以及新北市都市設計及土地使用開發許可審議會公開議程所載之案由與審查意見。<br>
+    範例基地之地段地號、所屬都市計畫與分區強度取自公開議程；開發商與建築師事務所名稱不予列出。<br>
+    中國科技大學　規劃與設計學院　建築系
+  </footer>
+</div>
+
+<script>
+(function(){
+  var KEY='ud-check-v1';
+  var ITEMS=[{"id": "q01", "no": 1, "sec": 0, "secName": "一、基地是否應辦理都市設計審議", "t": "查明基地所屬的都市計畫區", "l": "新北市政府城鄉發展局都市設計專區公告；新北市都市設計審議實施範圍"}, {"id": "q02", "no": 2, "sec": 0, "secName": "一、基地是否應辦理都市設計審議", "t": "確認是否位於「應全區都市設計審議」地區", "l": "新北市都市設計審議實施範圍（101.04.01 版）三、建築開發行為應都市設計審議地區"}, {"id": "q03", "no": 3, "sec": 0, "secName": "一、基地是否應辦理都市設計審議", "t": "檢核規模門檻：基地面積與總樓地板面積", "l": "新北市都市設計審議實施範圍一、（一）；都市計畫法新北市施行細則"}, {"id": "q04", "no": 4, "sec": 0, "secName": "一、基地是否應辦理都市設計審議", "t": "檢核容積門檻：申請容積是否達基準容積 1.5 倍", "l": "新北市都市設計審議實施範圍一、（五）"}, {"id": "q05", "no": 5, "sec": 0, "secName": "一、基地是否應辦理都市設計審議", "t": "檢核其他應辦事由", "l": "新北市都市設計審議實施範圍一、（二）至（九）"}, {"id": "q06", "no": 6, "sec": 0, "secName": "一、基地是否應辦理都市設計審議", "t": "查明該都市計畫區有無專屬的都市設計審議原則或準則", "l": "新北市政府城鄉發展局都市設計專區所列各地區審議原則或要點"}, {"id": "q07", "no": 7, "sec": 0, "secName": "一、基地是否應辦理都市設計審議", "t": "判斷本案適用的審議層級與流程", "l": "新北市都市設計及土地使用開發許可審議作業要點（114.6.9 修正）第三點"}, {"id": "q08", "no": 8, "sec": 0, "secName": "一、基地是否應辦理都市設計審議", "t": "確認土管要點中「應經都設會審議通過始得發照建築」的條文位置", "l": "變更臺北港特定區計畫細部計畫（土地使用分區管制要點第二次通盤檢討）書"}, {"id": "q09", "no": 9, "sec": 1, "secName": "二、公共開放空間系統", "t": "開放空間須具公共性、開放性、服務性與可及性", "l": "新北市都市設計審議原則二、（一）1"}, {"id": "q10", "no": 10, "sec": 1, "secName": "二、公共開放空間系統", "t": "沿街步道式開放空間的有效值計算", "l": "新北市都市設計審議原則二、（一）2（1）；建築技術規則建築設計施工編第十五章"}, {"id": "q11", "no": 11, "sec": 1, "secName": "二、公共開放空間系統", "t": "廣場式開放空間的有效獎勵深度", "l": "新北市都市設計審議原則二、（一）2（2）"}, {"id": "q12", "no": 12, "sec": 1, "secName": "二、公共開放空間系統", "t": "車道與住宅主要出入口應扣除有效獎勵面積", "l": "新北市都市設計審議原則二、（一）2"}, {"id": "q13", "no": 13, "sec": 1, "secName": "二、公共開放空間系統", "t": "一樓為住宅用途者須留設 2 公尺緩衝空間", "l": "新北市都市設計審議原則二、（一）2"}, {"id": "q14", "no": 14, "sec": 1, "secName": "二、公共開放空間系統", "t": "景觀及救災間隔的退縮規定", "l": "新北市都市設計審議原則二、（二）"}, {"id": "q15", "no": 15, "sec": 1, "secName": "二、公共開放空間系統", "t": "防災通道的鋪面、淨寬與淨高", "l": "新北市都市設計審議原則二、（三）"}, {"id": "q16", "no": 16, "sec": 1, "secName": "二、公共開放空間系統", "t": "開放空間範圍內不得設置的構造物", "l": "新北市都市設計審議原則二、（四）"}, {"id": "q17", "no": 17, "sec": 1, "secName": "二、公共開放空間系統", "t": "臨開放空間及建築線之擋土牆高度", "l": "新北市都市設計審議原則二、（一）2"}, {"id": "q18", "no": 18, "sec": 2, "secName": "三、人行空間及步道系統", "t": "臨路退縮與人行道寬度", "l": "新北市都市設計審議原則三、（一）1"}, {"id": "q19", "no": 19, "sec": 2, "secName": "三、人行空間及步道系統", "t": "高程順平與橫向坡度", "l": "新北市都市設計審議原則三、（一）2"}, {"id": "q20", "no": 20, "sec": 2, "secName": "三、人行空間及步道系統", "t": "臨街轉角應規劃街角廣場", "l": "新北市都市設計審議原則三、（一）3"}, {"id": "q21", "no": 21, "sec": 2, "secName": "三、人行空間及步道系統", "t": "車道穿越人行空間的處理", "l": "新北市都市設計審議原則三、（一）4"}, {"id": "q22", "no": 22, "sec": 2, "secName": "三、人行空間及步道系統", "t": "步道與綠帶的照明方式", "l": "新北市都市設計審議原則三、（一）5"}, {"id": "q23", "no": 23, "sec": 2, "secName": "三、人行空間及步道系統", "t": "人行空間不得設置招牌廣告", "l": "新北市都市設計審議原則三、（一）6"}, {"id": "q24", "no": 24, "sec": 2, "secName": "三、人行空間及步道系統", "t": "地下室通風口的方向", "l": "新北市都市設計審議原則三、（一）7"}, {"id": "q25", "no": 25, "sec": 2, "secName": "三、人行空間及步道系統", "t": "套繪周邊既有設施與全街廓高程", "l": "新北市都市設計審議原則三、（一）8；新北市三重區富貴段都市設計審議重點原則一"}, {"id": "q26", "no": 26, "sec": 3, "secName": "四、交通運輸系統", "t": "停車數量與配置原則", "l": "新北市都市設計審議原則四、（一）1"}, {"id": "q27", "no": 27, "sec": 3, "secName": "四、交通運輸系統", "t": "小坪數單元的停車折減", "l": "新北市都市設計審議原則四、（一）2"}, {"id": "q28", "no": 28, "sec": 3, "secName": "四、交通運輸系統", "t": "車道出入口數量與寬度", "l": "新北市都市設計審議原則四、（二）1、2"}, {"id": "q29", "no": 29, "sec": 3, "secName": "四、交通運輸系統", "t": "坡道起點前的平地緩衝", "l": "新北市都市設計審議原則四、（二）3"}, {"id": "q30", "no": 30, "sec": 3, "secName": "四、交通運輸系統", "t": "機車位與迎賓車道", "l": "新北市都市設計審議原則四、（二）4、5"}, {"id": "q31", "no": 31, "sec": 3, "secName": "四、交通運輸系統", "t": "電動車充電設施", "l": "新北市都市設計審議原則四、（二）6"}, {"id": "q32", "no": 32, "sec": 3, "secName": "四、交通運輸系統", "t": "自行車停車空間", "l": "新北市都市設計審議原則四、（三）"}, {"id": "q33", "no": 33, "sec": 3, "secName": "四、交通運輸系統", "t": "社區使用車位與外送臨停空間", "l": "新北市都市設計審議原則四、（四）"}, {"id": "q34", "no": 34, "sec": 3, "secName": "四、交通運輸系統", "t": "交通局要求的圖面內容", "l": "新北市政府交通局都審書面意見常見要求事項"}, {"id": "q35", "no": 35, "sec": 4, "secName": "五、建築基地細分與規模限制", "t": "山坡地基地的容積獎勵限制", "l": "新北市都市設計審議原則五、（一）"}, {"id": "q36", "no": 36, "sec": 4, "secName": "五、建築基地細分與規模限制", "t": "容積移轉的適用條件", "l": "新北市都市設計審議原則五、（二）"}, {"id": "q37", "no": 37, "sec": 4, "secName": "五、建築基地細分與規模限制", "t": "接受基地的積分上限", "l": "新北市都市設計審議原則五、（二）"}, {"id": "q38", "no": 38, "sec": 4, "secName": "五、建築基地細分與規模限制", "t": "商業樓層的配置與區隔", "l": "新北市都市設計審議原則五、（三）1、2"}, {"id": "q39", "no": 39, "sec": 4, "secName": "五、建築基地細分與規模限制", "t": "公益性設施的計算與捐贈", "l": "新北市都市設計審議原則五、（四）"}, {"id": "q40", "no": 40, "sec": 4, "secName": "五、建築基地細分與規模限制", "t": "機房的集中設置", "l": "新北市都市設計審議原則五、（五）"}, {"id": "q41", "no": 41, "sec": 4, "secName": "五、建築基地細分與規模限制", "t": "各項獎勵與容積移轉的總和上限", "l": "變更臺北港特定區計畫細部計畫（土地使用分區管制要點第二次通盤檢討）書第九點至第十二點"}, {"id": "q42", "no": 42, "sec": 5, "secName": "六、建築量體、高度、造型與色彩", "t": "十層以上建築的天際線檢討", "l": "新北市都市設計審議原則六、（一）"}, {"id": "q43", "no": 43, "sec": 5, "secName": "六、建築量體、高度、造型與色彩", "t": "風格、立面、外牆材質與色彩", "l": "新北市都市設計審議原則六、（二）1、2"}, {"id": "q44", "no": 44, "sec": 5, "secName": "六、建築量體、高度、造型與色彩", "t": "空調主機與設備管線的位置", "l": "新北市都市設計審議原則六、（二）3"}, {"id": "q45", "no": 45, "sec": 5, "secName": "六、建築量體、高度、造型與色彩", "t": "陽臺與屋頂設備", "l": "新北市都市設計審議原則六、（二）4、5"}, {"id": "q46", "no": 46, "sec": 5, "secName": "六、建築量體、高度、造型與色彩", "t": "夜間照明計畫", "l": "新北市都市設計審議原則六、（二）6"}, {"id": "q47", "no": 47, "sec": 5, "secName": "六、建築量體、高度、造型與色彩", "t": "廣告招牌的限制", "l": "新北市都市設計審議原則六、（二）7"}, {"id": "q48", "no": 48, "sec": 5, "secName": "六、建築量體、高度、造型與色彩", "t": "輕量型鋼結構的立面處理", "l": "新北市都市設計審議原則六、（二）8"}, {"id": "q49", "no": 49, "sec": 5, "secName": "六、建築量體、高度、造型與色彩", "t": "水岸建築的量體配置", "l": "新北市都市設計審議原則六、（三）1、2"}, {"id": "q50", "no": 50, "sec": 5, "secName": "六、建築量體、高度、造型與色彩", "t": "水平向連續牆面長度", "l": "新北市都市設計審議原則六、（三）3、4"}, {"id": "q51", "no": 51, "sec": 6, "secName": "七、環境保護設施", "t": "資源回收與垃圾暫存空間", "l": "新北市都市設計審議原則七、（一）"}, {"id": "q52", "no": 52, "sec": 6, "secName": "七、環境保護設施", "t": "低衝擊開發設計", "l": "新北市都市設計審議原則七、（二）；新北市透水保水自治條例"}, {"id": "q53", "no": 53, "sec": 6, "secName": "七、環境保護設施", "t": "無法設置屋頂綠化或綠能時的替代方案", "l": "新北市都市設計審議原則七、（三）"}, {"id": "q54", "no": 54, "sec": 6, "secName": "七、環境保護設施", "t": "環境影響評估的認定", "l": "開發行為應實施環境影響評估細目及範圍認定標準"}, {"id": "q55", "no": 55, "sec": 7, "secName": "八、景觀計畫", "t": "樹種選擇與複層植栽", "l": "新北市都市設計審議原則八、（一）1、2"}, {"id": "q56", "no": 56, "sec": 7, "secName": "八、景觀計畫", "t": "覆土深度與喬木數量", "l": "新北市都市設計審議原則八、（一）3"}, {"id": "q57", "no": 57, "sec": 7, "secName": "八、景觀計畫", "t": "人行空間綠帶的限制", "l": "新北市都市設計審議原則八、（一）4、5"}, {"id": "q58", "no": 58, "sec": 7, "secName": "八、景觀計畫", "t": "與鄰地的延續性", "l": "新北市都市設計審議原則八、（一）6"}, {"id": "q59", "no": 59, "sec": 7, "secName": "八、景觀計畫", "t": "既有喬木的保存", "l": "新北市都市設計審議原則八、（一）7"}, {"id": "q60", "no": 60, "sec": 7, "secName": "八、景觀計畫", "t": "垂直綠化的設置對象與範圍", "l": "新北市都市設計審議原則八、（二）"}, {"id": "q61", "no": 61, "sec": 7, "secName": "八、景觀計畫", "t": "綠覆率的計算方式", "l": "新北市都市設計審議原則八、（五）及附表一"}, {"id": "q62", "no": 62, "sec": 7, "secName": "八、景觀計畫", "t": "屋頂綠能與綠化的面積關係", "l": "新北市都市設計審議原則八、（四）"}, {"id": "q63", "no": 63, "sec": 7, "secName": "八、景觀計畫", "t": "圍牆與綠籬", "l": "新北市都市設計審議原則八、（六）"}, {"id": "q64", "no": 64, "sec": 7, "secName": "八、景觀計畫", "t": "景觀圖說應標示的高程資訊", "l": "新北市都市設計審議原則八、（一）；都審報告書範本第六章"}, {"id": "q65", "no": 65, "sec": 8, "secName": "九、管理維護計畫與報告書文件", "t": "應敘明管理維護計畫的情形", "l": "新北市都市設計審議原則九、（一）"}, {"id": "q66", "no": 66, "sec": 8, "secName": "九、管理維護計畫與報告書文件", "t": "管理維護事項應納入銷售契約", "l": "新北市都市設計審議原則九、（二）"}, {"id": "q67", "no": 67, "sec": 8, "secName": "九、管理維護計畫與報告書文件", "t": "公共開放空間管理維護基金的計算", "l": "新北市公共開放空間管理維護基金計算運用要點"}, {"id": "q68", "no": 68, "sec": 8, "secName": "九、管理維護計畫與報告書文件", "t": "報告書章節是否齊備", "l": "新北市都市設計審議報告書範本（107.05.16 修正）"}, {"id": "q69", "no": 69, "sec": 8, "secName": "九、管理維護計畫與報告書文件", "t": "法令檢討須列出計算式", "l": "新北市政府城鄉發展局都審書面意見常見要求事項"}, {"id": "q70", "no": 70, "sec": 8, "secName": "九、管理維護計畫與報告書文件", "t": "申請獎勵項目前後必須一致", "l": "新北市政府城鄉發展局都審書面意見常見要求事項"}, {"id": "q71", "no": 71, "sec": 8, "secName": "九、管理維護計畫與報告書文件", "t": "簽證與放寬事項的載明", "l": "新北市政府城鄉發展局都審決議常見記載事項"}, {"id": "q72", "no": 72, "sec": 8, "secName": "九、管理維護計畫與報告書文件", "t": "核備後的期限", "l": "新北市都市設計及土地使用開發許可審議作業要點"}];
+  var META=['sname','sid','slot','splan','szone','sdate'];
+  var data=load();
+
+  function load(){ try{ return JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){ return {}; } }
+  function save(){ try{ localStorage.setItem(KEY,JSON.stringify(data)); }catch(e){} }
+  function val(id,f){ return (data[id]&&data[id][f])||''; }
+  function set(id,f,v){ if(!data[id]) data[id]={}; data[id][f]=v; save(); }
+
+  META.forEach(function(k){ var el=document.getElementById(k); if(!el) return; el.value=data['_'+k]||'';
+    el.addEventListener('input',function(){ data['_'+k]=el.value; save(); }); });
+
+  document.querySelectorAll('[data-id]').forEach(function(el){
+    var id=el.dataset.id, f=el.dataset.f;
+    if(f==='done'){ el.checked = val(id,'done')==='1'; }
+    else { el.value = val(id,f); if(f==='res') el.setAttribute('data-v',el.value); }
+    el.addEventListener(el.tagName==='SELECT'||el.type==='checkbox'?'change':'input',function(){
+      if(f==='done'){ set(id,'done',el.checked?'1':'0'); }
+      else { set(id,f,el.value); if(f==='res') el.setAttribute('data-v',el.value); }
+      refresh();
+    });
+  });
+
+  function refresh(){
+    var done=0,ver=0,bad=0;
+    ITEMS.forEach(function(it){
+      var d=data[it.id]||{};
+      if(d.done==='1') done++;
+      if(d.res && d.res!=='') ver++;
+      if(d.res==='不符') bad++;
+      var card=document.getElementById(it.id);
+      if(card) card.classList.toggle('done', d.done==='1');
+    });
+    document.getElementById('n2').textContent=done;
+    document.getElementById('n3').textContent=ver;
+    document.getElementById('n4').textContent=bad;
+    document.getElementById('pbar').style.width=(ITEMS.length?Math.round(done/ITEMS.length*100):0)+'%';
+  }
+  refresh();
+
+  document.querySelectorAll('.sbtn').forEach(function(b){
+    b.addEventListener('click',function(){
+      document.querySelectorAll('.sbtn').forEach(function(x){x.classList.remove('on');});
+      b.classList.add('on');
+      var s=b.dataset.sec;
+      document.querySelectorAll('.item,h2.sec,.secintro').forEach(function(c){
+        c.style.display=(s==='all'||c.dataset.sec===s)?'':'none';
+      });
+    });
+  });
+
+  document.getElementById('exp').addEventListener('click',function(){
+    var L=[];
+    L.push('# 都市設計審議檢核　查證紀錄（新北市）');
+    L.push('');
+    L.push('- 姓名：'+(data._sname||''));
+    L.push('- 學號：'+(data._sid||''));
+    L.push('- 基地地段地號：'+(data._slot||''));
+    L.push('- 所屬都市計畫：'+(data._splan||''));
+    L.push('- 土地使用分區／強度：'+(data._szone||''));
+    L.push('- 檢核日期：'+(data._sdate||''));
+    L.push('- 匯出時間：'+new Date().toLocaleString('zh-TW'));
+    var done=0,ver=0,bad=0;
+    ITEMS.forEach(function(it){var d=data[it.id]||{};if(d.done==='1')done++;if(d.res)ver++;if(d.res==='不符')bad++;});
+    L.push('- 完成檢核 '+done+' / '+ITEMS.length+'　已查證 '+ver+'　本案不符 '+bad);
+    L.push('');
+    var lastSec=null;
+    ITEMS.forEach(function(it){
+      var d=data[it.id]||{};
+      if(it.secName!==lastSec){ L.push(''); L.push('## '+it.secName); L.push(''); lastSec=it.secName; }
+      L.push('### '+('0'+it.no).slice(-2)+'　'+it.t);
+      L.push('- 檢核：'+(d.done==='1'?'已完成':'未完成'));
+      L.push('- 起草所列依據：'+it.l);
+      L.push('- 查證結果：'+(d.res||'尚未查證'));
+      L.push('- 實際查到的條號或點次：'+(d.art||''));
+      L.push('- 版本日期：'+(d.ver||''));
+      L.push('- 本案數值：'+(d.val||''));
+      L.push('- 設計對應與備註：'+(d.note||''));
+      L.push('');
+    });
+    deliver('都審查證紀錄_'+((data._sid||'學號')+'_'+(data._sname||''))+'.md', L.join('\n'));
+  });
+
+  var DL=null;
+  try{ if(window.claude&&claude.use){ claude.use('downloads').then(function(d){DL=d;},function(){}); } }catch(e){}
+  function blobSave(name,text){
+    try{
+      var b=new Blob([text],{type:'text/markdown;charset=utf-8'});
+      var a=document.createElement('a');
+      a.href=URL.createObjectURL(b); a.download=name; a.click();
+      setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+    }catch(e){ alert('此環境無法直接下載，請改用「列印／存成 PDF」。'); }
+  }
+  function deliver(name,text){
+    if(DL&&DL.save){
+      try{ DL.save({filename:name,data:text}).then(null,function(){blobSave(name,text);}); return; }catch(e){}
+    }
+    blobSave(name,text);
+  }
+
+  document.getElementById('prt').addEventListener('click',function(){ window.print(); });
+  document.getElementById('clr').addEventListener('click',function(){
+    if(!confirm('確定清除這台裝置上的全部填答？此動作無法復原，建議先匯出。')) return;
+    try{ localStorage.removeItem(KEY); }catch(e){}
+    location.reload();
+  });
+})();
+</script>
+</body>
+</html>
