@@ -58,9 +58,15 @@ padding:10px 12px;margin:10px 0 0;font-size:14.1px;line-height:1.7;}
 small.hint{display:block;font-size:12.8px;color:var(--dim);line-height:1.65;margin-top:5px;}
 
 .stage{position:relative;background:#2a2d2b;border:1px solid var(--line);border-radius:8px;overflow:hidden;min-height:560px;}
-#cv{display:block;width:100%;height:68vh;min-height:520px;cursor:crosshair;touch-action:none;}
+#cv{display:block;width:100%;height:68vh;min-height:520px;cursor:grab;touch-action:none;}
 .maptools{position:absolute;top:8px;left:8px;right:8px;display:flex;flex-wrap:wrap;gap:6px;z-index:5;}
 .maptools button{font-size:13.2px;padding:5px 9px;background:rgba(255,255,255,.93);}
+.drawbar{position:absolute;top:46px;left:8px;z-index:6;display:none;align-items:center;gap:7px;
+background:rgba(255,255,255,.96);border:1px solid var(--green2);border-radius:8px;padding:6px 10px;
+font-size:13.5px;box-shadow:0 2px 10px rgba(0,0,0,.25);}
+.drawbar.show{display:flex;}
+.drawbar b{color:var(--green);font-weight:700;}
+.drawbar button{font-size:13px;padding:4px 10px;}
 .mapinfo{position:absolute;left:8px;bottom:8px;background:rgba(255,255,255,.93);border-radius:6px;
 padding:6px 9px;font-size:12.8px;line-height:1.6;max-width:62%;}
 .attrib{position:absolute;right:8px;bottom:8px;background:rgba(255,255,255,.88);border-radius:5px;
@@ -90,7 +96,26 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-si
 .spin{display:inline-block;width:13px;height:13px;border:2px solid #cfcac1;border-top-color:var(--green);
 border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:5px;}
 @keyframes sp{to{transform:rotate(360deg);}}
-@media print{.panel .btnrow,.maptools{display:none;} body{background:#fff;} .layout{grid-template-columns:1fr;}}
+/* 面板很長，捲到下面幾節時地圖會跑出畫面，按了繪製鈕卻看不到地圖可以點。
+   寬螢幕讓地圖黏在視窗上緣，窄螢幕把地圖移到最上面並黏住。
+   這段要放在 #cv 基本規則之後，否則會被覆蓋。 */
+@media(min-width:1001px){
+  .layout{align-items:start;}
+  .stage{position:sticky;top:10px;}
+  #cv{height:calc(100vh - 140px);min-height:460px;}
+}
+@media(max-width:1000px){
+  .layout{display:flex;flex-direction:column;}
+  .stage{position:sticky;top:0;z-index:20;order:-1;border-radius:0 0 8px 8px;}
+  #cv{height:44vh;min-height:280px;}
+  .scalebar{display:none;}
+  .mapinfo{bottom:30px;max-width:calc(100% - 16px);font-size:12.2px;}
+  .drawbar{top:44px;right:8px;flex-wrap:wrap;padding:5px 8px;gap:5px;}
+  .drawbar b{flex:1 1 100%;font-size:12.6px;}
+  .drawbar button{flex:1 1 auto;}
+}
+@media print{.panel .btnrow,.maptools,.drawbar{display:none;} body{background:#fff;}
+  .layout{display:block;} .stage{position:static;} #cv{height:520px;}}
 </style>
 </head>
 <body>
@@ -173,10 +198,13 @@ border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-ri
       <button id="drawSite">繪製基地範圍</button>
       <button id="drawMass">繪製擬建量體</button>
       <button id="drawRecv">繪製受照基地</button>
-      <button class="o" id="undo">退回一點</button>
       <button class="o" id="clearDraw">清除繪製</button>
     </div>
-    <small class="hint">在地圖上連續點擊圍出範圍，按滑鼠右鍵或再按一次同一個按鈕結束。受照基地不畫時，系統自動以北向境界線外推產生檢討帶。</small>
+    <label style="display:flex;align-items:center;gap:7px;margin-top:8px;font-size:14.1px;cursor:pointer">
+      <input type="checkbox" id="rectMode" style="width:18px;height:18px;accent-color:var(--green)">
+      用矩形拖曳，不要逐點點擊
+    </label>
+    <small class="hint">按上面任一個繪製鈕後，地圖的游標會變成十字。<b>逐點模式</b>：在地圖上一點一點點出範圍，至少三點，然後按右鍵、按 Enter、或點回第一個點收尾。<b>矩形模式</b>：勾選上面那一列，直接在地圖上按住拖一個框就好。畫到一半按 Esc 取消、Backspace 退一點。受照基地不畫時，系統自動以北向境界線外推產生檢討帶。</small>
     <div id="sitestat" style="margin-top:9px"></div>
     <h3>擬建量體高度</h3>
     <div class="grid3">
@@ -285,6 +313,12 @@ border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-ri
     <button id="tgShd" class="on">陰影</button>
     <button id="tgGrid" class="on">日照結果</button>
     <button id="tgNorth" class="on">北向境界線</button>
+  </div>
+  <div class="drawbar" id="drawbar">
+    <b id="drawlbl"></b>
+    <button class="p" id="dbDone">完成</button>
+    <button id="dbUndo">退回一點</button>
+    <button id="dbCancel">取消</button>
   </div>
   <canvas id="cv"></canvas>
   <div class="mapinfo" id="mapinfo">尚未載入。先設定座標後按「定位並載入周邊建物」。</div>
@@ -407,6 +441,7 @@ var ST={
   shadowT:null,      /* 顯示用時刻 hours */
   draw:null,         /* 'site'|'mass'|'recv' */
   tmp:[],
+  rectA:null, rectB:null,
   lastRun:null
 };
 var VIEW={cx:0, cy:0, s:1.6};
@@ -532,13 +567,36 @@ function draw(){
   for(var m2=0;m2<ST.mass.length;m2++){ path(ST.mass[m2]);
     ctx.fillStyle='rgba(138,96,0,0.30)'; ctx.fill();
     ctx.strokeStyle='#8a6000'; ctx.lineWidth=2.2; ctx.stroke(); }
-  /* 繪製中 */
+  /* 繪製中：矩形預覽 */
+  if(ST.draw && ST.rectA && ST.rectB){
+    var rx=sx(Math.min(ST.rectA.x,ST.rectB.x)), ry=sy(Math.max(ST.rectA.y,ST.rectB.y));
+    var rw=Math.abs(ST.rectB.x-ST.rectA.x)*VIEW.s, rh=Math.abs(ST.rectB.y-ST.rectA.y)*VIEW.s;
+    ctx.fillStyle='rgba(255,255,255,0.18)'; ctx.fillRect(rx,ry,rw,rh);
+    ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.setLineDash([6,4]);
+    ctx.strokeRect(rx,ry,rw,rh); ctx.setLineDash([]);
+    ctx.fillStyle='#fff'; ctx.font='bold 12px system-ui'; ctx.textAlign='left';
+    ctx.strokeStyle='rgba(0,0,0,.65)'; ctx.lineWidth=3;
+    var lbl=Math.abs(ST.rectB.x-ST.rectA.x).toFixed(1)+' × '+Math.abs(ST.rectB.y-ST.rectA.y).toFixed(1)+' m';
+    ctx.strokeText(lbl, rx+6, ry+16); ctx.fillText(lbl, rx+6, ry+16);
+  }
+  /* 繪製中：逐點 */
   if(ST.draw && ST.tmp.length){
     ctx.beginPath(); ctx.moveTo(sx(ST.tmp[0].x),sy(ST.tmp[0].y));
     for(var t=1;t<ST.tmp.length;t++) ctx.lineTo(sx(ST.tmp[t].x),sy(ST.tmp[t].y));
+    if(ST.tmp.length>=3){ ctx.lineTo(sx(ST.tmp[0].x),sy(ST.tmp[0].y)); }
     ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.stroke();
-    for(var t2=0;t2<ST.tmp.length;t2++){ ctx.beginPath();
-      ctx.arc(sx(ST.tmp[t2].x),sy(ST.tmp[t2].y),3.5,0,7); ctx.fillStyle='#fff'; ctx.fill(); }
+    for(var t2=0;t2<ST.tmp.length;t2++){
+      ctx.beginPath(); ctx.arc(sx(ST.tmp[t2].x),sy(ST.tmp[t2].y), t2===0?5.5:3.8, 0, 7);
+      ctx.fillStyle = t2===0 ? '#ffe9a8' : '#fff'; ctx.fill();
+      ctx.strokeStyle='#1f4d3d'; ctx.lineWidth=1.4; ctx.stroke();
+    }
+    if(ST.tmp.length>=3){
+      ctx.font='bold 12px system-ui'; ctx.textAlign='center';
+      ctx.lineWidth=3.5; ctx.strokeStyle='rgba(0,0,0,.75)';
+      ctx.strokeText('點這裡收尾', sx(ST.tmp[0].x), sy(ST.tmp[0].y)-13);
+      ctx.fillStyle='#ffe9a8';
+      ctx.fillText('點這裡收尾', sx(ST.tmp[0].x), sy(ST.tmp[0].y)-13);
+    }
   }
   drawNorthArrow(); drawScale();
 }
@@ -583,22 +641,65 @@ function drawScale(){
 /* ========================================================================
    4. 互動
    ======================================================================== */
-var dragging=false, dragMoved=false, lastPt=null;
+/* 點擊與拖曳的判定：移動超過 8 px 才算拖曳，其餘一律當成點擊。
+   原本用 2 px，觸控板輕點常常被誤判成拖曳而吃掉點擊。 */
+var CLICK_TOL=8;
+var ptr={down:false, moved:false, x0:0, y0:0, last:null, rect:false};
+function isRect(){ return $('rectMode').checked && !!ST.draw; }
 cv.addEventListener('pointerdown',function(e){
-  cv.setPointerCapture(e.pointerId); dragging=true; dragMoved=false; lastPt={x:e.offsetX,y:e.offsetY}; });
+  ptr.down=true; ptr.moved=false;
+  ptr.x0=e.offsetX; ptr.y0=e.offsetY; ptr.last={x:e.offsetX,y:e.offsetY};
+  ptr.rect=isRect();
+  if(ptr.rect){ ST.rectA={x:wx(e.offsetX), y:wy(e.offsetY)}; ST.rectB=null; }
+  try{ cv.setPointerCapture(e.pointerId); }catch(err){}
+});
 cv.addEventListener('pointermove',function(e){
-  if(!dragging) return;
-  var dx=e.offsetX-lastPt.x, dy=e.offsetY-lastPt.y;
-  if(Math.abs(dx)+Math.abs(dy)>2) dragMoved=true;
-  VIEW.cx-=dx/VIEW.s; VIEW.cy+=dy/VIEW.s; lastPt={x:e.offsetX,y:e.offsetY}; draw(); });
+  if(!ptr.down||!ptr.last) return;
+  var dx=e.offsetX-ptr.last.x, dy=e.offsetY-ptr.last.y;
+  if(Math.hypot(e.offsetX-ptr.x0, e.offsetY-ptr.y0)>CLICK_TOL) ptr.moved=true;
+  if(ptr.rect){ if(ptr.moved){ ST.rectB={x:wx(e.offsetX), y:wy(e.offsetY)}; draw(); } }
+  else if(ptr.moved){ VIEW.cx-=dx/VIEW.s; VIEW.cy+=dy/VIEW.s; draw(); }
+  ptr.last={x:e.offsetX,y:e.offsetY};
+});
 cv.addEventListener('pointerup',function(e){
-  dragging=false;
-  if(dragMoved) return;
+  var was=ptr.down; ptr.down=false;
+  try{ cv.releasePointerCapture(e.pointerId); }catch(err){}
+  if(!was) return;
+  if(ptr.rect){
+    ptr.rect=false;
+    if(ST.rectA && ST.rectB){
+      var a=ST.rectA, b=ST.rectB;
+      if(Math.abs(a.x-b.x)>1 && Math.abs(a.y-b.y)>1){
+        ST.tmp=[{x:a.x,y:a.y},{x:b.x,y:a.y},{x:b.x,y:b.y},{x:a.x,y:b.y}];
+        ST.rectA=ST.rectB=null; finishDraw(); return;
+      }
+    }
+    ST.rectA=ST.rectB=null; draw(); return;
+  }
+  if(ptr.moved) return;
   var x=wx(e.offsetX), y=wy(e.offsetY);
-  if(ST.draw){ ST.tmp.push({x:x,y:y}); draw(); return; }
+  if(ST.draw){
+    var n=ST.tmp.length;
+    if(n){
+      var lp=ST.tmp[n-1];
+      if(Math.hypot(sx(lp.x)-e.offsetX, sy(lp.y)-e.offsetY)<6) return; /* 同一點重複 */
+    }
+    if(n>=3){
+      var f0=ST.tmp[0];
+      if(Math.hypot(sx(f0.x)-e.offsetX, sy(f0.y)-e.offsetY)<14){ finishDraw(); return; }
+    }
+    ST.tmp.push({x:x,y:y}); drawBar(); draw(); return;
+  }
   pickBuilding(x,y);
 });
+cv.addEventListener('pointercancel',function(){ ptr.down=false; ptr.rect=false; ST.rectA=ST.rectB=null; });
 cv.addEventListener('contextmenu',function(e){ e.preventDefault(); if(ST.draw) finishDraw(); });
+window.addEventListener('keydown',function(e){
+  if(!ST.draw) return;
+  if(e.key==='Enter'){ e.preventDefault(); finishDraw(); }
+  else if(e.key==='Escape'){ e.preventDefault(); cancelDraw(); }
+  else if(e.key==='Backspace'){ e.preventDefault(); if(ST.tmp.length){ ST.tmp.pop(); drawBar(); draw(); } }
+});
 cv.addEventListener('wheel',function(e){
   e.preventDefault();
   var f=Math.exp(-e.deltaY*0.0016);
@@ -639,31 +740,76 @@ function pickBuilding(x,y){
              if(el2){ el2.scrollIntoView({block:'center'}); el2.focus(); el2.select(); } }
       return; } }
 }
+var DRAWNAME={site:'基地範圍', mass:'擬建量體', recv:'受照基地'};
+function drawBar(){
+  var bar=$('drawbar');
+  if(!ST.draw){ bar.classList.remove('show'); cv.style.cursor='grab'; return; }
+  bar.classList.add('show'); cv.style.cursor='crosshair';
+  var narrow = window.innerWidth<=1000;
+  $('drawlbl').textContent = isRect()
+    ? (narrow ? DRAWNAME[ST.draw]+'：按住拖一個框'
+              : '繪製'+DRAWNAME[ST.draw]+'：在地圖上按住拖一個框')
+    : (narrow ? DRAWNAME[ST.draw]+'：已點 '+ST.tmp.length+' 點'
+              : '繪製'+DRAWNAME[ST.draw]+'：已點 '+ST.tmp.length+' 點'
+                +(ST.tmp.length>=3?'，可按完成或點回第一點收尾':'，至少要三點'));
+  $('dbDone').disabled = !isRect() && ST.tmp.length<3;
+}
 function startDraw(kind,btn){
   if(ST.draw===kind){ finishDraw(); return; }
-  ST.draw=kind; ST.tmp=[];
+  ST.draw=kind; ST.tmp=[]; ST.rectA=ST.rectB=null;
   ['drawSite','drawMass','drawRecv'].forEach(function(i){ $(i).classList.remove('on'); });
   btn.classList.add('on');
-  $('mapinfo').textContent='繪製中：點擊圍出範圍，按滑鼠右鍵或再按一次按鈕結束。';
+  $('mapinfo').textContent = isRect()
+    ? '繪製'+DRAWNAME[kind]+'中：在地圖上按住滑鼠拖出一個矩形。'
+    : '繪製'+DRAWNAME[kind]+'中：在地圖上一點一點點出範圍（至少三點），再按「完成」、右鍵或 Enter。';
+  drawBar(); draw();
+  /* 確保地圖在畫面內，否則按了鈕卻找不到地方點 */
+  try{
+    var r=cv.getBoundingClientRect();
+    if(r.top<0 || r.bottom>window.innerHeight)
+      document.querySelector('.stage').scrollIntoView({block:'center', behavior:'smooth'});
+  }catch(err){}
+}
+function cancelDraw(){
+  ST.draw=null; ST.tmp=[]; ST.rectA=ST.rectB=null;
+  ['drawSite','drawMass','drawRecv'].forEach(function(i){ $(i).classList.remove('on'); });
+  $('mapinfo').textContent='已取消繪製。';
+  drawBar(); draw();
 }
 function finishDraw(){
+  if(ST.draw && ST.tmp.length>0 && ST.tmp.length<3){
+    $('mapinfo').textContent='只點了 '+ST.tmp.length+' 點，圍不成範圍。再多點幾點，或按「取消」重來。';
+    drawBar(); draw(); return;
+  }
   if(ST.draw && ST.tmp.length>=3){
     var p=ensureCCW(ST.tmp.slice());
     if(ST.draw==='site'){ ST.site=p; computeNorth(); $('area').value=polyArea(p).toFixed(2);
+      $('mapinfo').textContent='基地範圍完成，面積 '+fmt(polyArea(p))+' ㎡。接著按「繪製擬建量體」。';
       setTimeout(function(){ fitTo(p, 2.6); },0); }
-    else if(ST.draw==='mass') ST.mass.push(p);
-    else ST.recv.push(p);
+    else if(ST.draw==='mass'){ ST.mass.push(p);
+      $('mapinfo').textContent='擬建量體完成，共 '+ST.mass.length+' 幢。接著到第四節按「執行日照檢討」。'; }
+    else { ST.recv.push(p);
+      $('mapinfo').textContent='受照基地完成，共 '+ST.recv.length+' 處。'; }
   }
-  ST.draw=null; ST.tmp=[];
+  ST.draw=null; ST.tmp=[]; ST.rectA=ST.rectB=null;
   ['drawSite','drawMass','drawRecv'].forEach(function(i){ $(i).classList.remove('on'); });
-  siteStat(); persist(); draw();
+  drawBar(); siteStat(); persist(); draw();
 }
 $('drawSite').onclick=function(){ startDraw('site',this); };
 $('drawMass').onclick=function(){ startDraw('mass',this); };
 $('drawRecv').onclick=function(){ startDraw('recv',this); };
-$('undo').onclick=function(){ if(ST.tmp.length) ST.tmp.pop(); draw(); };
+$('dbDone').onclick=function(){ finishDraw(); };
+$('dbUndo').onclick=function(){ if(ST.tmp.length){ ST.tmp.pop(); drawBar(); draw(); } };
+$('dbCancel').onclick=function(){ cancelDraw(); };
+$('rectMode').onchange=function(){ drawBar(); if(ST.draw) startDrawRefresh(); };
+function startDrawRefresh(){
+  $('mapinfo').textContent = isRect()
+    ? '改成矩形模式：在地圖上按住滑鼠拖出一個矩形。'
+    : '改成逐點模式：在地圖上一點一點點出範圍（至少三點）。';
+}
 $('clearDraw').onclick=function(){ ST.site=null; ST.mass=[]; ST.recv=[]; ST.northEdges=[];
-  ST.grid=null; ST.recvUsed=null; ST.tmp=[]; ST.draw=null; siteStat(); persist(); draw(); };
+  ST.grid=null; ST.recvUsed=null; ST.tmp=[]; ST.draw=null; ST.rectA=ST.rectB=null; ST.lastRun=null;
+  $('result').innerHTML=''; drawBar(); siteStat(); persist(); draw(); };
 
 /* ========================================================================
    5. 北向境界線
@@ -1368,7 +1514,7 @@ $('clrAll').onclick=function(){
 fillZones();
 $('wsdate').value=new Date().getFullYear()+'-12-21';
 setOrigin(121.5654,25.0330);
-siteStat(); bstat(); renderList();
+siteStat(); bstat(); renderList(); drawBar();
 window.__solar={ST:ST, VIEW:VIEW, toLocal:toLocal, draw:draw, computeNorth:computeNorth, siteStat:siteStat};
 setTimeout(function(){ resize(); $('tslider').oninput.call($('tslider')); },60);
 })();
