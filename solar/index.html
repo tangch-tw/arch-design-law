@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f4d3d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>冬至有效日照檢討與容積試算工具｜建築設計課</title>
+<style>
+:root{--bg:#f7f5f0;--card:#ffffff;--ink:#272521;--dim:#6b655c;--line:#e0dbd1;
+--green:#1f4d3d;--green2:#2c6b55;--amber:#8a6000;--amberbg:#fdf6e3;
+--rose:#8c2f39;--rosebg:#fbeef0;--sky:#1b4f72;--skybg:#eaf2f8;--mark:#ffe9a8;}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--ink);
+font:16px/1.75 "Microsoft JhengHei","微軟正黑體","Noto Sans TC","PingFang TC",system-ui,sans-serif;
+-webkit-text-size-adjust:100%;}
+a{color:var(--green2);}
+header{background:var(--green);color:#fff;padding:18px 16px 15px;}
+header .inner{max-width:1400px;margin:0 auto;}
+header h1{margin:0 0 4px;font-size:21.8px;line-height:1.45;font-weight:700;}
+header .sub{margin:0;font-size:14.4px;opacity:.9;}
+header .org{margin-top:10px;font-size:13.2px;opacity:.82;border-top:1px solid rgba(255,255,255,.22);padding-top:8px;line-height:1.8;}
+header .org a{color:#cfe0d7;}
+.wrap{max-width:1400px;margin:0 auto;padding:0 16px 72px;}
+.layout{display:grid;grid-template-columns:390px 1fr;gap:14px;align-items:start;margin-top:14px;}
+@media(max-width:1000px){.layout{grid-template-columns:1fr;}}
+
+.panel{display:flex;flex-direction:column;gap:10px;}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 13px;}
+.box h2{margin:0 0 8px;font-size:16.7px;line-height:1.5;padding-left:9px;border-left:5px solid var(--green);font-weight:700;}
+.box h3{margin:12px 0 6px;font-size:14.9px;color:var(--green);font-weight:700;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+.f{display:flex;flex-direction:column;}
+.f label{font-size:13.2px;color:var(--dim);margin-bottom:3px;}
+input,select,textarea{font:inherit;font-size:14.9px;padding:6px 8px;border:1px solid var(--line);
+border-radius:5px;background:#fff;color:var(--ink);width:100%;}
+textarea{resize:vertical;}
+button{font:inherit;font-size:14.4px;padding:7px 12px;border-radius:6px;border:1px solid var(--line);
+background:var(--card);color:var(--ink);cursor:pointer;}
+button:hover{border-color:var(--green2);}
+button.p{background:var(--green);color:#fff;border-color:var(--green);}
+button.o{background:var(--amberbg);color:var(--amber);border-color:#e0cfa0;}
+button.on{background:#eaf1ed;border-color:var(--green2);color:var(--green);font-weight:700;}
+button:disabled{opacity:.45;cursor:not-allowed;}
+.btnrow{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px;}
+.note{background:var(--amberbg);border-left:4px solid var(--amber);border-radius:0 6px 6px 0;
+padding:10px 12px;margin:10px 0 0;font-size:14.1px;line-height:1.7;}
+.note b{display:block;margin-bottom:3px;color:var(--amber);}
+.info{background:var(--skybg);border-left:4px solid var(--sky);border-radius:0 6px 6px 0;
+padding:10px 12px;margin:10px 0 0;font-size:14.1px;line-height:1.7;}
+.info b{display:block;margin-bottom:3px;color:var(--sky);}
+.ok{background:#eef5f1;border-left:4px solid var(--green2);border-radius:0 6px 6px 0;padding:10px 12px;margin:10px 0 0;font-size:14.1px;}
+.bad{background:var(--rosebg);border-left:4px solid var(--rose);border-radius:0 6px 6px 0;padding:10px 12px;margin:10px 0 0;font-size:14.1px;}
+.ok b,.bad b{display:block;margin-bottom:3px;}
+.ok b{color:var(--green2);} .bad b{color:var(--rose);}
+small.hint{display:block;font-size:12.8px;color:var(--dim);line-height:1.65;margin-top:5px;}
+
+.stage{position:relative;background:#2a2d2b;border:1px solid var(--line);border-radius:8px;overflow:hidden;min-height:560px;}
+#cv{display:block;width:100%;height:68vh;min-height:520px;cursor:crosshair;touch-action:none;}
+.maptools{position:absolute;top:8px;left:8px;right:8px;display:flex;flex-wrap:wrap;gap:6px;z-index:5;}
+.maptools button{font-size:13.2px;padding:5px 9px;background:rgba(255,255,255,.93);}
+.mapinfo{position:absolute;left:8px;bottom:8px;background:rgba(255,255,255,.93);border-radius:6px;
+padding:6px 9px;font-size:12.8px;line-height:1.6;max-width:62%;}
+.attrib{position:absolute;right:8px;bottom:8px;background:rgba(255,255,255,.88);border-radius:5px;
+padding:3px 7px;font-size:11.6px;color:#444;}
+.attrib a{color:#1b4f72;}
+.scalebar{position:absolute;right:8px;bottom:34px;background:rgba(255,255,255,.9);border-radius:5px;padding:3px 7px;font-size:12px;}
+
+table.t{width:100%;border-collapse:collapse;font-size:14.1px;margin-top:8px;}
+table.t th,table.t td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top;}
+table.t th{background:#f1eee8;font-weight:700;width:46%;}
+table.t td{font-variant-numeric:tabular-nums;}
+.calc{background:#fbfaf7;border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-top:9px;
+font-size:13.8px;line-height:1.95;font-variant-numeric:tabular-nums;white-space:pre-wrap;}
+
+.blist{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:6px;margin-top:8px;}
+.brow{display:grid;grid-template-columns:1fr 74px 64px;gap:6px;align-items:center;
+padding:5px 8px;border-bottom:1px solid #efece6;font-size:13.5px;}
+.brow:last-child{border-bottom:none;}
+.brow.unk{background:var(--amberbg);}
+.brow input{padding:3px 6px;font-size:13.5px;}
+.brow .tagsrc{font-size:12.4px;color:var(--dim);}
+.pill{display:inline-block;border-radius:20px;padding:1px 8px;font-size:12.6px;border:1px solid #c6d9e8;
+background:var(--skybg);color:var(--sky);margin-right:5px;}
+.pill.w{background:var(--amberbg);color:var(--amber);border-color:#e0cfa0;}
+.pill.g{background:#eaf1ed;color:var(--green);border-color:#a9c6b8;}
+footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-size:13.2px;color:var(--dim);line-height:1.85;}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid #cfcac1;border-top-color:var(--green);
+border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:5px;}
+@keyframes sp{to{transform:rotate(360deg);}}
+@media print{.panel .btnrow,.maptools{display:none;} body{background:#fff;} .layout{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<header><div class="inner">
+  <h1>冬至有效日照檢討與容積試算工具</h1>
+  <p class="sub">建築設計課　基地環境分析與法規檢討　｜　建築技術規則建築設計施工編第39條之1　臺北市建築物有效日照檢討辦法第4條</p>
+  <div class="org">中國科技大學　規劃與設計學院　建築系　｜　法規查證基準日 2026-12-07　｜
+    <a href="../">回法規導航</a>　<a href="../urban-design/">都市設計審議檢核</a>　<a href="../check/">社會住宅法規檢核</a>　<a href="https://tangch-tw.github.io/arch-ai-hub/">AI 教學工具入口</a></div>
+</div></header>
+
+<div class="wrap">
+<div class="layout">
+
+<!-- ================= 左側控制面板 ================= -->
+<div class="panel">
+
+  <div class="box">
+    <h2>一、基地設定</h2>
+    <div class="grid2">
+      <div class="f"><label>緯度 Lat</label><input id="lat" value="25.0330"></div>
+      <div class="f"><label>經度 Lon</label><input id="lon" value="121.5654"></div>
+    </div>
+    <div class="grid2" style="margin-top:8px">
+      <div class="f"><label>周邊建物擷取半徑（公尺）</label><input id="radius" type="number" value="300" min="80" max="800" step="20"></div>
+      <div class="f"><label>底圖</label>
+        <select id="base">
+          <option value="PHOTO2">正射影像（通用）</option>
+          <option value="PHOTO2025">114年正射影像</option>
+          <option value="EMAP">臺灣通用電子地圖</option>
+          <option value="EMAP01">臺灣通用電子地圖（灰階）</option>
+          <option value="none">不顯示底圖</option>
+        </select></div>
+    </div>
+    <div class="grid2" style="margin-top:8px">
+      <div class="f"><label>套疊圖層</label>
+        <select id="ovl">
+          <option value="none">無</option>
+          <option value="BUILDX">分棟建物框</option>
+          <option value="nURBAN1">非都市土地使用分區圖</option>
+          <option value="nURBAN2">非都市土地使用地類別圖</option>
+          <option value="LANDSECT">地段外圍圖（段籍圖）</option>
+        </select></div>
+      <div class="f"><label>套疊透明度</label><input id="ovlop" type="range" min="0" max="100" value="55"></div>
+    </div>
+    <div class="btnrow">
+      <button class="p" id="go">定位並載入周邊建物</button>
+      <button id="locate">用我的位置</button>
+    </div>
+    <small class="hint">座標可從 Google 地圖按右鍵複製後貼上，格式 25.0330, 121.5654 皆可直接貼到緯度欄。</small>
+    <div id="loadmsg" class="info" style="display:none"></div>
+  </div>
+
+  <div class="box">
+    <h2>二、周邊建物高度</h2>
+    <div class="grid3">
+      <div class="f"><label>預設樓層高(m)</label><input id="fh" type="number" value="3.2" step="0.1" min="2.4"></div>
+      <div class="f"><label>未標註者假設層數</label><input id="deflv" type="number" value="4" step="1" min="1"></div>
+      <div class="f"><label>屋突高(m)</label><input id="roofh" type="number" value="0" step="0.5" min="0"></div>
+    </div>
+    <div id="bstat" style="margin-top:9px"></div>
+    <div class="btnrow">
+      <button id="onlyunk" class="on">只列未標註</button>
+      <button id="bulk">把未標註全設為假設層數</button>
+    </div>
+    <div class="blist" id="blist"></div>
+    <small class="hint">清單中的層數直接改即可，地圖上點選建物也會跳到該棟。資料來源為 OpenStreetMap，缺漏與錯誤都要自己核對航照與現場。補過的層數會存在這台裝置的瀏覽器。</small>
+  </div>
+
+  <div class="box">
+    <h2>三、基地範圍與擬建量體</h2>
+    <div class="btnrow">
+      <button id="drawSite">繪製基地範圍</button>
+      <button id="drawMass">繪製擬建量體</button>
+      <button id="drawRecv">繪製受照基地</button>
+      <button class="o" id="undo">退回一點</button>
+      <button class="o" id="clearDraw">清除繪製</button>
+    </div>
+    <small class="hint">在地圖上連續點擊圍出範圍，按滑鼠右鍵或再按一次同一個按鈕結束。受照基地不畫時，系統自動以北向境界線外推產生檢討帶。</small>
+    <div id="sitestat" style="margin-top:9px"></div>
+    <h3>擬建量體高度</h3>
+    <div class="grid3">
+      <div class="f"><label>地上層數</label><input id="mlv" type="number" value="12" min="1" step="1"></div>
+      <div class="f"><label>樓層高(m)</label><input id="mfh" type="number" value="3.2" step="0.1"></div>
+      <div class="f"><label>屋突(m)</label><input id="mroof" type="number" value="6" step="0.5"></div>
+    </div>
+    <div class="calc" id="mcalc"></div>
+  </div>
+
+  <div class="box">
+    <h2>四、冬至有效日照檢討</h2>
+    <div class="grid2">
+      <div class="f"><label>適用規定</label>
+        <select id="rule">
+          <option value="tpe">臺北市建築物有效日照檢討辦法第4條</option>
+          <option value="nat">建築技術規則建築設計施工編第39條之1</option>
+        </select></div>
+      <div class="f"><label>檢討日期</label><input id="wsdate" type="date"></div>
+    </div>
+    <div class="grid3" style="margin-top:8px">
+      <div class="f"><label>起</label><input id="t0" type="time" value="08:00"></div>
+      <div class="f"><label>迄</label><input id="t1" type="time" value="16:00"></div>
+      <div class="f"><label>步長(分)</label>
+        <select id="step"><option>5</option><option selected>10</option><option>15</option></select></div>
+    </div>
+    <div class="grid2" style="margin-top:8px">
+      <div class="f"><label>時間基準</label>
+        <select id="tmode">
+          <option value="lmt" selected>地方平均太陽時（法規附圖基準）</option>
+          <option value="true">真太陽時</option>
+          <option value="std">標準時 UTC+8</option>
+        </select></div>
+      <div class="f"><label>檢討網格(m)</label><input id="gridm" type="number" value="3" min="1" max="10" step="1"></div>
+    </div>
+    <div class="grid2" style="margin-top:8px">
+      <div class="f"><label>檢討帶外推深度(m)</label><input id="banddep" type="number" value="40" min="10" max="120" step="5"></div>
+      <div class="f"><label>北向鄰接道路寬(m)</label><input id="roadw" type="number" value="0" min="0" step="0.5"></div>
+    </div>
+    <small class="hint">北向鄰接道路寬只在臺北市辦法下用於退縮距離合併計算（第4條第2項第1款）。</small>
+    <div class="btnrow">
+      <button class="p" id="run">執行日照檢討</button>
+      <button id="shadowOnly">只看某一時刻陰影</button>
+    </div>
+    <div class="f" style="margin-top:8px"><label>單一時刻（拖動看陰影移動）</label><input id="tslider" type="range" min="0" max="100" value="50"></div>
+    <div id="sunnow" class="calc"></div>
+    <div id="result"></div>
+  </div>
+
+  <div class="box">
+    <h2>五、使用分區與容積試算</h2>
+    <div class="grid2">
+      <div class="f"><label>縣市</label>
+        <select id="city"><option value="tpe">臺北市</option><option value="other">其他縣市（自訂）</option></select></div>
+      <div class="f"><label>使用分區</label><select id="zone"></select></div>
+    </div>
+    <div class="grid3" style="margin-top:8px">
+      <div class="f"><label>基地面積(㎡)</label><input id="area" type="number" value="0" step="0.01"></div>
+      <div class="f"><label>建蔽率(%)</label><input id="bcr" type="number" value="45" step="0.1"></div>
+      <div class="f"><label>容積率(%)</label><input id="far" type="number" value="225" step="1"></div>
+    </div>
+    <div class="grid3" style="margin-top:8px">
+      <div class="f"><label>容積獎勵(%)</label><input id="bonus" type="number" value="0" step="1"></div>
+      <div class="f"><label>容積移轉(%)</label><input id="tdr" type="number" value="0" step="1"></div>
+      <div class="f"><label>標準層樓地板(㎡)</label><input id="typ" type="number" value="0" step="0.01"></div>
+    </div>
+    <div class="btnrow"><button class="p" id="calcFAR">試算</button></div>
+    <div class="calc" id="farout"></div>
+    <div class="info">
+      <b>分區資料的界線</b>
+      內建表格只有臺北市土地使用分區管制自治條例（114年7月9日修正）明定的分區，實際管制仍以各該都市計畫書、都市計畫說明書及分區管制規定為準。全國都市計畫使用分區目前有 419 處都市計畫區、8463 種分區，沒有可直接嵌入的開放圖磚服務，請到
+      <a href="https://luz.tcd.gov.tw/web" target="_blank" rel="noopener">全國土地使用分區查詢系統</a>
+      查得分區後填回本表。非都市土地可直接用上方的套疊圖層檢視。
+    </div>
+  </div>
+
+  <div class="box">
+    <h2>六、匯出與交付</h2>
+    <div class="grid2">
+      <div class="f"><label>姓名</label><input id="sname" placeholder="請填寫"></div>
+      <div class="f"><label>學號</label><input id="sid" placeholder="請填寫"></div>
+    </div>
+    <div class="f" style="margin-top:8px"><label>設計題目／基地名稱</label><input id="stopic" placeholder="例：新北市中和區社會住宅"></div>
+    <div class="f" style="margin-top:8px"><label>地段地號</label><input id="sparcel" placeholder="例：新北市中和區漳和段 123 地號"></div>
+    <div class="btnrow">
+      <button class="p" id="expMd">匯出檢討紀錄（Markdown）</button>
+      <button id="expPng">匯出圖面（PNG）</button>
+      <button id="expJson">複製交付資料（JSON）</button>
+      <button id="prt">列印／存成 PDF</button>
+      <button class="o" id="clrAll">清除本機資料</button>
+    </div>
+    <div class="info">
+      <b>接到既有工具</b>
+      交付資料會同時寫入本機的 <code>archTool.handoff.v1</code>，供
+      <a href="../urban-design/">都市設計審議檢核系統</a> 與綠建築評估系統讀取基地位置、使用分區、面積、建蔽容積與日照檢討結果，不必重新輸入。
+    </div>
+  </div>
+
+</div>
+
+<!-- ================= 右側畫布 ================= -->
+<div class="stage">
+  <div class="maptools">
+    <button id="zin">放大</button><button id="zout">縮小</button><button id="fit">回到基地</button>
+    <button id="tgBld" class="on">建物</button>
+    <button id="tgShd" class="on">陰影</button>
+    <button id="tgGrid" class="on">日照結果</button>
+    <button id="tgNorth" class="on">北向境界線</button>
+  </div>
+  <canvas id="cv"></canvas>
+  <div class="mapinfo" id="mapinfo">尚未載入。先設定座標後按「定位並載入周邊建物」。</div>
+  <div class="scalebar" id="scalebar"></div>
+  <div class="attrib">底圖 © <a href="https://maps.nlsc.gov.tw/" target="_blank" rel="noopener">內政部國土測繪中心</a>　建物 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 貢獻者</div>
+</div>
+
+</div>
+
+<footer>
+  本工具為教學用的前期檢核與量體推估工具，計算結果不等同於建築師事務所的正式日照檢討圖說，亦不作為申請建造執照之依據。<br>
+  底圖與套疊圖層取自內政部國土測繪中心 WMTS 服務，依政府資料開放授權條款第1版使用。建物輪廓與樓層數取自 OpenStreetMap，依 ODbL 授權，資料完整度各地差異很大，使用前務必自行核對。<br>
+  太陽位置採 NOAA 太陽位置演算法於頁面內計算，未使用外部服務。法規附圖之太陽方位角係以北緯23.5度冬至日平均太陽時為基準，本工具預設即採地方平均太陽時。<br>
+  中國科技大學　規劃與設計學院　建築系
+</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ========================================================================
+   0. 常數與工具
+   ======================================================================== */
+var R=6378137, D2R=Math.PI/180, R2D=180/Math.PI, WORLD=20037508.342789244;
+var KEY='archSolar.v1', HANDOFF='archTool.handoff.v1';
+var $=function(id){return document.getElementById(id);};
+var fmt=function(v,d){ if(v===null||v===undefined||!isFinite(v)) return '-';
+  return Number(v).toLocaleString('zh-TW',{minimumFractionDigits:d===undefined?2:d,maximumFractionDigits:d===undefined?2:d}); };
+
+/* ---- 投影：以基地為原點的地面公尺局部座標（x 東、y 北） ---- */
+var ORIGIN={lon:121.5654, lat:25.0330}, KSC=Math.cos(25.0330*D2R), M0={x:0,y:0};
+function mercX(lon){ return R*lon*D2R; }
+function mercY(lat){ return R*Math.log(Math.tan(Math.PI/4+lat*D2R/2)); }
+function setOrigin(lon,lat){ ORIGIN={lon:lon,lat:lat}; KSC=Math.cos(lat*D2R); M0={x:mercX(lon),y:mercY(lat)}; }
+function toLocal(lon,lat){ return {x:(mercX(lon)-M0.x)*KSC, y:(mercY(lat)-M0.y)*KSC}; }
+function toLonLat(x,y){ var mx=x/KSC+M0.x, my=y/KSC+M0.y;
+  return {lon:mx/R*R2D, lat:(2*Math.atan(Math.exp(my/R))-Math.PI/2)*R2D}; }
+
+/* ---- 幾何 ---- */
+function shoelace(p){ var s=0; for(var i=0,n=p.length;i<n;i++){ var q=p[(i+1)%n]; s+=p[i].x*q.y-q.x*p[i].y; } return s/2; }
+function polyArea(p){ return Math.abs(shoelace(p)); }
+function ensureCCW(p){ return shoelace(p)<0 ? p.slice().reverse() : p; }
+function bbox(p){ var b={x0:1e18,y0:1e18,x1:-1e18,y1:-1e18};
+  for(var i=0;i<p.length;i++){ if(p[i].x<b.x0)b.x0=p[i].x; if(p[i].x>b.x1)b.x1=p[i].x;
+    if(p[i].y<b.y0)b.y0=p[i].y; if(p[i].y>b.y1)b.y1=p[i].y; } return b; }
+function centroid(p){ var a=0,cx=0,cy=0; for(var i=0,n=p.length;i<n;i++){ var q=p[(i+1)%n];
+  var f=p[i].x*q.y-q.x*p[i].y; a+=f; cx+=(p[i].x+q.x)*f; cy+=(p[i].y+q.y)*f; }
+  a=a/2; if(Math.abs(a)<1e-9){ return {x:p[0].x,y:p[0].y}; } return {x:cx/(6*a), y:cy/(6*a)}; }
+function pointInPoly(px,py,p){ var c=false;
+  for(var i=0,j=p.length-1;i<p.length;j=i++){
+    if(((p[i].y>py)!==(p[j].y>py)) && (px < (p[j].x-p[i].x)*(py-p[i].y)/(p[j].y-p[i].y)+p[i].x)) c=!c; }
+  return c; }
+function segInt(ax,ay,bx,by,cx,cy,dx,dy){
+  var r1=(bx-ax),r2=(by-ay),s1=(dx-cx),s2=(dy-cy);
+  var den=r1*s2-r2*s1; if(Math.abs(den)<1e-12) return false;
+  var t=((cx-ax)*s2-(cy-ay)*s1)/den, u=((cx-ax)*r2-(cy-ay)*r1)/den;
+  return t>=0&&t<=1&&u>=0&&u<=1; }
+function segHitsPoly(ax,ay,bx,by,p){
+  if(pointInPoly(ax,ay,p)) return true;
+  for(var i=0,n=p.length,j=n-1;i<n;j=i++){
+    if(segInt(ax,ay,bx,by,p[j].x,p[j].y,p[i].x,p[i].y)) return true; }
+  return false; }
+function distPtSeg(px,py,ax,ay,bx,by){
+  var dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;
+  var t = L<1e-12 ? 0 : ((px-ax)*dx+(py-ay)*dy)/L; t=Math.max(0,Math.min(1,t));
+  var qx=ax+t*dx, qy=ay+t*dy; return Math.hypot(px-qx,py-qy); }
+function polyPolyMinDist(A,B){
+  var m=1e18;
+  for(var i=0,n=A.length,j=n-1;i<n;j=i++){
+    for(var a=0,k=B.length,b=k-1;a<k;b=a++){
+      if(segInt(A[j].x,A[j].y,A[i].x,A[i].y,B[b].x,B[b].y,B[a].x,B[a].y)) return 0;
+      m=Math.min(m, distPtSeg(A[i].x,A[i].y,B[b].x,B[b].y,B[a].x,B[a].y));
+      m=Math.min(m, distPtSeg(B[a].x,B[a].y,A[j].x,A[j].y,A[i].x,A[i].y)); } }
+  return m; }
+
+/* ========================================================================
+   1. 太陽位置（NOAA）
+   ======================================================================== */
+function solarBase(date){
+  var start=Date.UTC(date.getFullYear(),0,1);
+  var doy=Math.floor((Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())-start)/86400000)+1;
+  var g=2*Math.PI/365*(doy-1);
+  var eq=229.18*(0.000075+0.001868*Math.cos(g)-0.032077*Math.sin(g)
+       -0.014615*Math.cos(2*g)-0.040849*Math.sin(2*g));
+  var dec=0.006918-0.399912*Math.cos(g)+0.070257*Math.sin(g)
+       -0.006758*Math.cos(2*g)+0.000907*Math.sin(2*g)
+       -0.002697*Math.cos(3*g)+0.00148*Math.sin(3*g);
+  return {doy:doy, eq:eq, dec:dec};
+}
+/* tHours 依 tmode 解讀；回傳 {alt,az} 單位度，az 自正北順時針 */
+function sunAt(base, tHours, lat, lon, tmode, tzh){
+  var ast;
+  if(tmode==='true') ast=tHours;
+  else if(tmode==='lmt') ast=tHours+base.eq/60;
+  else ast=tHours + 4*(lon - tzh*15)/60 + base.eq/60;
+  var ha=(ast-12)*15*D2R;
+  var la=lat*D2R, dec=base.dec;
+  var sinAlt=Math.sin(la)*Math.sin(dec)+Math.cos(la)*Math.cos(dec)*Math.cos(ha);
+  sinAlt=Math.max(-1,Math.min(1,sinAlt));
+  var alt=Math.asin(sinAlt);
+  var cosAz=(Math.sin(dec)-sinAlt*Math.sin(la))/(Math.cos(alt)*Math.cos(la));
+  cosAz=Math.max(-1,Math.min(1,cosAz));
+  var az=Math.acos(cosAz);
+  if(ha>0) az=2*Math.PI-az;
+  return {alt:alt*R2D, az:az*R2D};
+}
+function sunVec(az){ var a=az*D2R; return {x:Math.sin(a), y:Math.cos(a)}; }
+
+/* ========================================================================
+   2. 狀態
+   ======================================================================== */
+var ST={
+  buildings:[],      /* {id, poly, h, lv, src, bb} */
+  site:null,         /* [{x,y}] */
+  mass:[],           /* [[{x,y}],...] 多幢 */
+  recv:[],           /* 受照基地 */
+  northEdges:[],     /* [{a,b}] 北向境界線 */
+  grid:null,         /* {pts:[{x,y,hL,hR,runL}], max} */
+  shadowT:null,      /* 顯示用時刻 hours */
+  draw:null,         /* 'site'|'mass'|'recv' */
+  tmp:[],
+  lastRun:null
+};
+var VIEW={cx:0, cy:0, s:1.6};
+var SHOW={bld:true, shd:true, grid:true, north:true};
+var overrides={}, SAVED={};
+try{ SAVED=JSON.parse(localStorage.getItem(KEY)||'{}'); overrides=SAVED.overrides||{}; }catch(e){}
+function persist(){
+  SAVED={overrides:overrides, site:ST.site, mass:ST.mass, recv:ST.recv, origin:{lon:ORIGIN.lon,lat:ORIGIN.lat}};
+  try{ localStorage.setItem(KEY, JSON.stringify(SAVED)); }catch(e){} }
+
+/* ========================================================================
+   3. 畫布
+   ======================================================================== */
+var cv=$('cv'), ctx=cv.getContext('2d'), DPR=1, W=0, H=0;
+function resize(){
+  DPR=Math.max(1,Math.min(2,window.devicePixelRatio||1));
+  var r=cv.getBoundingClientRect();
+  W=Math.round(r.width); H=Math.round(r.height);
+  cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  draw();
+}
+window.addEventListener('resize',resize);
+function sx(x){ return W/2+(x-VIEW.cx)*VIEW.s; }
+function sy(y){ return H/2-(y-VIEW.cy)*VIEW.s; }
+function wx(px){ return VIEW.cx+(px-W/2)/VIEW.s; }
+function wy(py){ return VIEW.cy-(py-H/2)/VIEW.s; }
+
+/* ---- 圖磚 ---- */
+var tileCache={}, tilePending=0, redrawTimer=null;
+function tileURL(layer,z,x,y){ return 'https://wmts.nlsc.gov.tw/wmts/'+layer+'/default/GoogleMapsCompatible/'+z+'/'+y+'/'+x; }
+function getTile(layer,z,x,y){
+  var k=layer+'/'+z+'/'+x+'/'+y;
+  if(tileCache[k]!==undefined) return tileCache[k];
+  var im=new Image(); im.crossOrigin='anonymous'; tileCache[k]=null; tilePending++;
+  im.onload=function(){ tileCache[k]=im; tilePending--; scheduleRedraw(); };
+  im.onerror=function(){ tileCache[k]=false; tilePending--; scheduleRedraw(); };
+  im.src=tileURL(layer,z,x,y);
+  return null;
+}
+function scheduleRedraw(){ if(redrawTimer) return; redrawTimer=setTimeout(function(){ redrawTimer=null; draw(); },90); }
+function drawTileLayer(layer,alpha){
+  if(!layer||layer==='none') return;
+  var mercPerPx=(1/VIEW.s)/KSC;
+  var z=Math.round(Math.log2(2*WORLD/(256*mercPerPx)));
+  z=Math.max(11,Math.min(19,z));
+  var span=2*WORLD/Math.pow(2,z);
+  var x0w=wx(0), x1w=wx(W), y0w=wy(H), y1w=wy(0);
+  var mx0=x0w/KSC+M0.x, mx1=x1w/KSC+M0.x, my0=y0w/KSC+M0.y, my1=y1w/KSC+M0.y;
+  var tx0=Math.floor((mx0+WORLD)/span), tx1=Math.floor((mx1+WORLD)/span);
+  var ty0=Math.floor((WORLD-my1)/span), ty1=Math.floor((WORLD-my0)/span);
+  if((tx1-tx0+1)*(ty1-ty0+1)>420) return;
+  ctx.save(); ctx.globalAlpha=alpha;
+  for(var tx=tx0;tx<=tx1;tx++) for(var ty=ty0;ty<=ty1;ty++){
+    var im=getTile(layer,z,tx,ty); if(!im) continue;
+    var ax=((-WORLD+tx*span)-M0.x)*KSC, ay=((WORLD-ty*span)-M0.y)*KSC;
+    var bx=((-WORLD+(tx+1)*span)-M0.x)*KSC, by=((WORLD-(ty+1)*span)-M0.y)*KSC;
+    var px=sx(ax), py=sy(ay), pw=sx(bx)-px, ph=sy(by)-py;
+    ctx.drawImage(im, px-0.5, py-0.5, pw+1, ph+1);
+  }
+  ctx.restore();
+}
+
+/* ---- 繪圖主程序 ---- */
+function path(p){ ctx.beginPath(); ctx.moveTo(sx(p[0].x),sy(p[0].y));
+  for(var i=1;i<p.length;i++) ctx.lineTo(sx(p[i].x),sy(p[i].y)); ctx.closePath(); }
+
+function draw(){
+  if(!W) return;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#2a2d2b'; ctx.fillRect(0,0,W,H);
+  drawTileLayer($('base').value,1);
+  var ov=$('ovl').value; if(ov!=='none') drawTileLayer(ov, (+$('ovlop').value)/100);
+
+  /* 現況建物陰影 + 量體陰影 */
+  if(SHOW.shd && ST.shadowT!==null){
+    var sp=currentSun();
+    if(sp && sp.alt>0.5){
+      if(SHOW.bld) shadowPass(ST.buildings.map(function(b){return {poly:b.poly,h:b.h};}), sp, 'rgba(20,24,22,0.36)');
+      shadowPass(ST.mass.map(function(p){return {poly:p,h:massH()};}), sp, 'rgba(138,96,0,0.33)');
+    }
+  }
+  /* 日照結果網格（畫在陰影之上，結果要看得清楚） */
+  if(SHOW.grid && ST.grid){
+    var g=ST.grid, cell=g.cell;
+    for(var i=0;i<g.pts.length;i++){
+      var p=g.pts[i];
+      var hrs=p.hL;
+      var col = hrs>=1 ? 'rgba(44,107,85,' : 'rgba(176,42,56,';
+      var a = hrs>=1 ? 0.30+Math.min(0.35,(hrs-1)*0.10) : 0.45+Math.min(0.45,(1-hrs)*0.45);
+      ctx.fillStyle=col+a.toFixed(3)+')';
+      var px=sx(p.x-cell/2), py=sy(p.y+cell/2);
+      ctx.fillRect(px,py, cell*VIEW.s+0.5, cell*VIEW.s+0.5);
+    }
+  }
+  /* 建物 */
+  if(SHOW.bld){
+    for(var i2=0;i2<ST.buildings.length;i2++){
+      var bb=ST.buildings[i2];
+      path(bb.poly);
+      ctx.fillStyle = bb.src==='none' ? 'rgba(253,246,227,0.55)' : 'rgba(255,255,255,0.45)';
+      ctx.fill();
+      ctx.lineWidth=1; ctx.strokeStyle = bb.src==='none' ? '#8a6000' : '#3b4a44'; ctx.stroke();
+      if(VIEW.s>1.3){
+        var c=bb.c; ctx.fillStyle='#1d241f'; ctx.font='11px system-ui';
+        ctx.textAlign='center';
+        ctx.fillText((bb.lv?bb.lv+'F':'?')+'／'+bb.h.toFixed(1)+'m', sx(c.x), sy(c.y));
+      }
+    }
+  }
+  /* 受照帶 */
+  if(ST.recvUsed) for(var r=0;r<ST.recvUsed.length;r++){
+    path(ST.recvUsed[r]); ctx.strokeStyle='#1b4f72'; ctx.setLineDash([6,4]); ctx.lineWidth=1.6; ctx.stroke(); ctx.setLineDash([]); }
+  /* 基地 */
+  if(ST.site){ path(ST.site); ctx.strokeStyle='#1f4d3d'; ctx.lineWidth=2.4; ctx.stroke();
+    ctx.fillStyle='rgba(31,77,61,0.10)'; ctx.fill(); }
+  /* 北向境界線 */
+  if(SHOW.north) for(var n=0;n<ST.northEdges.length;n++){
+    var e=ST.northEdges[n];
+    ctx.beginPath(); ctx.moveTo(sx(e.a.x),sy(e.a.y)); ctx.lineTo(sx(e.b.x),sy(e.b.y));
+    ctx.strokeStyle='#8c2f39'; ctx.lineWidth=3.6; ctx.stroke(); }
+  /* 量體 */
+  for(var m2=0;m2<ST.mass.length;m2++){ path(ST.mass[m2]);
+    ctx.fillStyle='rgba(138,96,0,0.30)'; ctx.fill();
+    ctx.strokeStyle='#8a6000'; ctx.lineWidth=2.2; ctx.stroke(); }
+  /* 繪製中 */
+  if(ST.draw && ST.tmp.length){
+    ctx.beginPath(); ctx.moveTo(sx(ST.tmp[0].x),sy(ST.tmp[0].y));
+    for(var t=1;t<ST.tmp.length;t++) ctx.lineTo(sx(ST.tmp[t].x),sy(ST.tmp[t].y));
+    ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.stroke();
+    for(var t2=0;t2<ST.tmp.length;t2++){ ctx.beginPath();
+      ctx.arc(sx(ST.tmp[t2].x),sy(ST.tmp[t2].y),3.5,0,7); ctx.fillStyle='#fff'; ctx.fill(); }
+  }
+  drawNorthArrow(); drawScale();
+}
+/* 陰影：所有子多邊形收進同一條路徑，一次 fill，避免重疊處疊深 */
+function subpath(p){
+  var q=ensureCCW(p);
+  ctx.moveTo(sx(q[0].x),sy(q[0].y));
+  for(var i=1;i<q.length;i++) ctx.lineTo(sx(q[i].x),sy(q[i].y));
+  ctx.closePath();
+}
+function addShadowSub(p,h,sp){
+  var L=h/Math.tan(sp.alt*D2R); if(!isFinite(L)||L<=0) return;
+  var u=sunVec(sp.az), dx=-u.x*L, dy=-u.y*L;
+  subpath(p);
+  var moved=p.map(function(v){ return {x:v.x+dx, y:v.y+dy}; });
+  subpath(moved);
+  for(var i=0,n=p.length,j=n-1;i<n;j=i++){
+    subpath([ p[j], p[i], {x:p[i].x+dx,y:p[i].y+dy}, {x:p[j].x+dx,y:p[j].y+dy} ]);
+  }
+}
+function shadowPass(list,sp,style){
+  if(!list.length || sp.alt<=0.5) return;
+  ctx.beginPath();
+  for(var i=0;i<list.length;i++) addShadowSub(list[i].poly, list[i].h, sp);
+  ctx.fillStyle=style; ctx.fill('nonzero');
+}
+function drawNorthArrow(){
+  var x=W-42, y=46;
+  ctx.save(); ctx.translate(x,y);
+  ctx.beginPath(); ctx.moveTo(0,-18); ctx.lineTo(6,10); ctx.lineTo(0,5); ctx.lineTo(-6,10); ctx.closePath();
+  ctx.fillStyle='rgba(255,255,255,0.95)'; ctx.fill(); ctx.strokeStyle='#333'; ctx.lineWidth=1; ctx.stroke();
+  ctx.fillStyle='#fff'; ctx.font='bold 12px system-ui'; ctx.textAlign='center';
+  ctx.strokeStyle='rgba(0,0,0,.6)'; ctx.lineWidth=3; ctx.strokeText('N',0,-22); ctx.fillText('N',0,-22);
+  ctx.restore();
+}
+function drawScale(){
+  var target=110/VIEW.s, nice=[1,2,5,10,20,25,50,100,200,500,1000], v=nice[0];
+  for(var i=0;i<nice.length;i++){ if(nice[i]<=target) v=nice[i]; }
+  $('scalebar').textContent = v+' m ｜ 1px = '+(1/VIEW.s).toFixed(2)+' m';
+}
+
+/* ========================================================================
+   4. 互動
+   ======================================================================== */
+var dragging=false, dragMoved=false, lastPt=null;
+cv.addEventListener('pointerdown',function(e){
+  cv.setPointerCapture(e.pointerId); dragging=true; dragMoved=false; lastPt={x:e.offsetX,y:e.offsetY}; });
+cv.addEventListener('pointermove',function(e){
+  if(!dragging) return;
+  var dx=e.offsetX-lastPt.x, dy=e.offsetY-lastPt.y;
+  if(Math.abs(dx)+Math.abs(dy)>2) dragMoved=true;
+  VIEW.cx-=dx/VIEW.s; VIEW.cy+=dy/VIEW.s; lastPt={x:e.offsetX,y:e.offsetY}; draw(); });
+cv.addEventListener('pointerup',function(e){
+  dragging=false;
+  if(dragMoved) return;
+  var x=wx(e.offsetX), y=wy(e.offsetY);
+  if(ST.draw){ ST.tmp.push({x:x,y:y}); draw(); return; }
+  pickBuilding(x,y);
+});
+cv.addEventListener('contextmenu',function(e){ e.preventDefault(); if(ST.draw) finishDraw(); });
+cv.addEventListener('wheel',function(e){
+  e.preventDefault();
+  var f=Math.exp(-e.deltaY*0.0016);
+  var mx=wx(e.offsetX), my=wy(e.offsetY);
+  VIEW.s=Math.max(0.15,Math.min(14,VIEW.s*f));
+  VIEW.cx=mx-(e.offsetX-W/2)/VIEW.s; VIEW.cy=my+(e.offsetY-H/2)/VIEW.s;
+  draw(); },{passive:false});
+$('zin').onclick=function(){ VIEW.s=Math.min(14,VIEW.s*1.35); draw(); };
+$('zout').onclick=function(){ VIEW.s=Math.max(0.15,VIEW.s/1.35); draw(); };
+function fitTo(pts,pad){
+  if(!pts||!pts.length){ VIEW.cx=0; VIEW.cy=0; VIEW.s=1.6; draw(); return; }
+  var b=bbox(pts); pad=pad||1.8;
+  var w=Math.max(12,(b.x1-b.x0)*pad), h=Math.max(12,(b.y1-b.y0)*pad);
+  VIEW.cx=(b.x0+b.x1)/2; VIEW.cy=(b.y0+b.y1)/2;
+  VIEW.s=Math.max(0.15,Math.min(14, Math.min(W/w, H/h)));
+  draw();
+}
+$('fit').onclick=function(){
+  var pts=[];
+  if(ST.site) pts=pts.concat(ST.site);
+  ST.mass.forEach(function(p){ pts=pts.concat(p); });
+  (ST.recvUsed||[]).forEach(function(p){ pts=pts.concat(p); });
+  fitTo(pts);
+};
+function tg(id,key){ $(id).onclick=function(){ SHOW[key]=!SHOW[key]; this.classList.toggle('on',SHOW[key]); draw(); }; }
+tg('tgBld','bld'); tg('tgShd','shd'); tg('tgGrid','grid'); tg('tgNorth','north');
+['base','ovl','ovlop'].forEach(function(id){ $(id).onchange=draw; $(id).oninput=draw; });
+
+function pickBuilding(x,y){
+  for(var i=0;i<ST.buildings.length;i++){
+    var b=ST.buildings[i];
+    if(x<b.bb.x0||x>b.bb.x1||y<b.bb.y0||y>b.bb.y1) continue;
+    if(pointInPoly(x,y,b.poly)){
+      var el=document.querySelector('[data-bid="'+b.id+'"]');
+      if(el){ el.scrollIntoView({block:'center'}); el.focus(); el.select(); }
+      else { $('onlyunk').classList.remove('on'); renderList();
+             var el2=document.querySelector('[data-bid="'+b.id+'"]');
+             if(el2){ el2.scrollIntoView({block:'center'}); el2.focus(); el2.select(); } }
+      return; } }
+}
+function startDraw(kind,btn){
+  if(ST.draw===kind){ finishDraw(); return; }
+  ST.draw=kind; ST.tmp=[];
+  ['drawSite','drawMass','drawRecv'].forEach(function(i){ $(i).classList.remove('on'); });
+  btn.classList.add('on');
+  $('mapinfo').textContent='繪製中：點擊圍出範圍，按滑鼠右鍵或再按一次按鈕結束。';
+}
+function finishDraw(){
+  if(ST.draw && ST.tmp.length>=3){
+    var p=ensureCCW(ST.tmp.slice());
+    if(ST.draw==='site'){ ST.site=p; computeNorth(); $('area').value=polyArea(p).toFixed(2);
+      setTimeout(function(){ fitTo(p, 2.6); },0); }
+    else if(ST.draw==='mass') ST.mass.push(p);
+    else ST.recv.push(p);
+  }
+  ST.draw=null; ST.tmp=[];
+  ['drawSite','drawMass','drawRecv'].forEach(function(i){ $(i).classList.remove('on'); });
+  siteStat(); persist(); draw();
+}
+$('drawSite').onclick=function(){ startDraw('site',this); };
+$('drawMass').onclick=function(){ startDraw('mass',this); };
+$('drawRecv').onclick=function(){ startDraw('recv',this); };
+$('undo').onclick=function(){ if(ST.tmp.length) ST.tmp.pop(); draw(); };
+$('clearDraw').onclick=function(){ ST.site=null; ST.mass=[]; ST.recv=[]; ST.northEdges=[];
+  ST.grid=null; ST.recvUsed=null; ST.tmp=[]; ST.draw=null; siteStat(); persist(); draw(); };
+
+/* ========================================================================
+   5. 北向境界線
+   ======================================================================== */
+function computeNorth(){
+  ST.northEdges=[];
+  if(!ST.site) return;
+  var p=ST.site;
+  for(var i=0,n=p.length,j=n-1;i<n;j=i++){
+    var dx=p[i].x-p[j].x, dy=p[i].y-p[j].y, L=Math.hypot(dx,dy);
+    if(L<0.2) continue;
+    /* CCW 多邊形外法線 = (dy,-dx) */
+    var nx=dy/L, ny=-dx/L;
+    if(ny>=Math.cos(45*D2R)) ST.northEdges.push({a:p[j],b:p[i],nx:nx,ny:ny,len:L});
+  }
+}
+function siteStat(){
+  var h='';
+  if(ST.site){
+    var A=polyArea(ST.site);
+    h+='<span class="pill g">基地面積 '+fmt(A)+' ㎡</span>';
+    h+='<span class="pill">約 '+fmt(A/3.3058,1)+' 坪</span>';
+    h+='<span class="pill'+(ST.northEdges.length?'':' w')+'">北向境界線 '+ST.northEdges.length+' 段</span>';
+  } else h+='<span class="pill w">尚未繪製基地範圍</span>';
+  h+='<span class="pill">擬建量體 '+ST.mass.length+' 幢</span>';
+  if(ST.recv.length) h+='<span class="pill">自訂受照基地 '+ST.recv.length+' 處</span>';
+  $('sitestat').innerHTML=h;
+  massCalc();
+}
+function massH(){ return (+$('mlv').value)*(+$('mfh').value)+(+$('mroof').value); }
+function massCalc(){
+  var lv=+$('mlv').value, fh=+$('mfh').value, rf=+$('mroof').value;
+  var h=lv*fh+rf;
+  var t='擬建建築物高度計算\n'
+    +'  地上層數 '+lv+' 層 × 樓層高 '+fmt(fh,2)+' m = '+fmt(lv*fh,2)+' m\n'
+    +'  加屋突 '+fmt(rf,2)+' m\n'
+    +'  建築物高度 H = '+fmt(h,2)+' m\n'
+    +'  → '+(h>21?'超過 21 公尺，應檢討有效日照（超過部分 '+fmt(h-21,2)+' m）':'未超過 21 公尺，依規定無須檢討有效日照');
+  $('mcalc').textContent=t;
+}
+function invalidate(reason){
+  if(!ST.lastRun && !ST.grid) return;
+  ST.lastRun=null; ST.grid=null;
+  $('result').innerHTML='<div class="note"><b>日照檢討結果已失效</b>'+reason
+    +'，請重新按「執行日照檢討」。在重算之前，匯出的交付資料不會包含日照結果。</div>';
+  draw();
+}
+['mlv','mfh','mroof'].forEach(function(i){ $(i).oninput=function(){
+  massCalc(); invalidate('擬建量體高度已變更'); draw(); }; });
+
+/* ========================================================================
+   6. 載入周邊建物
+   ======================================================================== */
+var OVERPASS=[
+ 'https://overpass-api.de/api/interpreter',
+ 'https://overpass.kumi.systems/api/interpreter',
+ 'https://overpass.private.coffee/api/interpreter',
+ 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
+];
+function fetchT(url, body, ms){
+  var ac = (typeof AbortController!=='undefined') ? new AbortController() : null;
+  var t = setTimeout(function(){ if(ac) ac.abort(); }, ms);
+  var opt={method:'POST', body:body, headers:{'Content-Type':'application/x-www-form-urlencoded'}};
+  if(ac) opt.signal=ac.signal;
+  return fetch(url,opt).then(function(r){ clearTimeout(t); return r.text(); });
+}
+function loadBuildings(lat,lon,rad){
+  var q='[out:json][timeout:50];(way["building"](around:'+rad+','+lat+','+lon+');'
+      +'relation["building"]["type"="multipolygon"](around:'+rad+','+lat+','+lon+'););out body geom;';
+  var body='data='+encodeURIComponent(q);
+  var msg=$('loadmsg'); msg.style.display='block';
+  var i=0;
+  function tryNext(){
+    if(i>=OVERPASS.length){
+      msg.className='note';
+      msg.innerHTML='<b>取不到 OpenStreetMap 建物資料</b>Overpass 服務目前都沒有回應，這在尖峰時段常見。請稍候重試，或先繼續做量體與容積試算，周邊建物只影響「含現況」的參考值，不影響法定檢討。';
+      return;
+    }
+    var ep=OVERPASS[i++];
+    msg.className='info';
+    msg.innerHTML='<span class="spin"></span>正在向 '+ep.split('/')[2]+' 擷取周邊建物…';
+    fetchT(ep, body, 30000).then(function(txt){
+      if(!txt || txt.trim().charAt(0)!=='{') throw new Error('bad');
+      var j=JSON.parse(txt);
+      ingest(j.elements||[]);
+      msg.className='ok';
+      var unk=ST.buildings.filter(function(b){return b.src==='none';}).length;
+      msg.innerHTML='<b>已載入 '+ST.buildings.length+' 棟周邊建物</b>其中 '+unk+' 棟沒有樓層或高度標註，需要自己補。資料來源 '+ep.split('/')[2]+'。';
+      renderList(); bstat(); draw();
+    }).catch(function(){ tryNext(); });
+  }
+  tryNext();
+}
+function ingest(els){
+  var fh=+$('fh').value, dl=+$('deflv').value, rh=+$('roofh').value;
+  var out=[];
+  function pushGeom(id,geom,tags){
+    if(!geom||geom.length<4) return;
+    var p=[];
+    for(var i=0;i<geom.length;i++) p.push(toLocal(geom[i].lon,geom[i].lat));
+    if(Math.abs(p[0].x-p[p.length-1].x)<1e-6 && Math.abs(p[0].y-p[p.length-1].y)<1e-6) p.pop();
+    if(p.length<3) return;
+    if(polyArea(p)<8) return;
+    p=ensureCCW(p);
+    var hv=null, lv=null, src='none';
+    if(tags&&tags.height){ var v=parseFloat(String(tags.height).replace(/[^0-9.]/g,'')); if(isFinite(v)&&v>0){ hv=v; src='height'; } }
+    if(hv===null && tags && tags['building:levels']){
+      var L=parseFloat(tags['building:levels']); if(isFinite(L)&&L>0){ lv=L; hv=L*fh+rh; src='levels'; } }
+    if(overrides[id]!==undefined && overrides[id]!==null && overrides[id]!==''){
+      lv=+overrides[id]; hv=lv*fh+rh; src='manual'; }
+    if(hv===null){ lv=dl; hv=dl*fh+rh; src='none'; }
+    out.push({id:id, poly:p, h:hv, lv:lv, src:src, bb:bbox(p), c:centroid(p),
+              name:(tags&&(tags.name||tags['addr:housenumber']))||''});
+  }
+  for(var i=0;i<els.length;i++){
+    var e=els[i];
+    if(e.type==='way') pushGeom('w'+e.id, e.geometry, e.tags);
+    else if(e.type==='relation' && e.members){
+      for(var m=0;m<e.members.length;m++){
+        var mb=e.members[m];
+        if(mb.role==='outer' && mb.geometry) pushGeom('r'+e.id+'_'+m, mb.geometry, e.tags);
+      } }
+  }
+  ST.buildings=out;
+}
+function recomputeHeights(){
+  var fh=+$('fh').value, dl=+$('deflv').value, rh=+$('roofh').value;
+  for(var i=0;i<ST.buildings.length;i++){
+    var b=ST.buildings[i];
+    if(overrides[b.id]!==undefined && overrides[b.id]!==''){ b.lv=+overrides[b.id]; b.h=b.lv*fh+rh; b.src='manual'; }
+    else if(b.src==='levels'||b.src==='manual'){ b.src='levels'; b.h=b.lv*fh+rh; }
+    else if(b.src==='none'){ b.lv=dl; b.h=dl*fh+rh; }
+  }
+  bstat(); renderList(); draw();
+}
+['fh','deflv','roofh'].forEach(function(i){ $(i).onchange=recomputeHeights; });
+
+function bstat(){
+  var n=ST.buildings.length, unk=0, man=0, lvn=0, hgt=0;
+  ST.buildings.forEach(function(b){ if(b.src==='none')unk++; else if(b.src==='manual')man++;
+    else if(b.src==='levels')lvn++; else hgt++; });
+  $('bstat').innerHTML='<span class="pill">共 '+n+' 棟</span>'
+    +'<span class="pill g">OSM 樓層 '+lvn+'</span>'
+    +'<span class="pill g">OSM 高度 '+hgt+'</span>'
+    +'<span class="pill g">已補 '+man+'</span>'
+    +'<span class="pill'+(unk?' w':'')+'">未標註 '+unk+'</span>';
+}
+function renderList(){
+  var only=$('onlyunk').classList.contains('on');
+  var arr=ST.buildings.filter(function(b){ return only? (b.src==='none') : true; });
+  arr=arr.slice(0,400);
+  var h='';
+  for(var i=0;i<arr.length;i++){
+    var b=arr[i];
+    h+='<div class="brow'+(b.src==='none'?' unk':'')+'">'
+      +'<div><span class="tagsrc">'+(b.name?b.name:'（無名）')+'　'+Math.round(polyArea(b.poly))+'㎡</span></div>'
+      +'<div><input type="number" min="1" step="1" data-bid="'+b.id+'" value="'+(b.lv!==null?b.lv:'')+'"></div>'
+      +'<div class="tagsrc">'+({none:'未標註',levels:'OSM',height:'OSM-h',manual:'已補'}[b.src])+'</div>'
+      +'</div>';
+  }
+  if(!arr.length) h='<div style="padding:10px;font-size:13.5px;color:#6b655c">沒有符合的建物。</div>';
+  $('blist').innerHTML=h;
+  var ins=$('blist').querySelectorAll('input[data-bid]');
+  for(var k=0;k<ins.length;k++) ins[k].onchange=function(){
+    overrides[this.dataset.bid]=this.value; persist(); recomputeHeights(); };
+}
+$('onlyunk').onclick=function(){ this.classList.toggle('on'); renderList(); };
+$('bulk').onclick=function(){
+  var dl=$('deflv').value;
+  ST.buildings.forEach(function(b){ if(b.src==='none') overrides[b.id]=dl; });
+  persist(); recomputeHeights();
+};
+
+/* ========================================================================
+   7. 定位
+   ======================================================================== */
+function parseLatLonPaste(){
+  var v=$('lat').value.trim();
+  var m=v.match(/^(-?\d+(?:\.\d+)?)\s*[,，]\s*(-?\d+(?:\.\d+)?)$/);
+  if(m){ $('lat').value=m[1]; $('lon').value=m[2]; }
+}
+$('lat').addEventListener('change',parseLatLonPaste);
+$('go').onclick=function(){
+  parseLatLonPaste();
+  var lat=parseFloat($('lat').value), lon=parseFloat($('lon').value);
+  if(!isFinite(lat)||!isFinite(lon)){ alert('座標格式不正確。'); return; }
+  setOrigin(lon,lat);
+  ST.site=null; ST.mass=[]; ST.recv=[]; ST.northEdges=[]; ST.grid=null; ST.recvUsed=null;
+  tileCache={};
+  VIEW.cx=0; VIEW.cy=0; VIEW.s=1.6;
+  var d=$('wsdate'); if(!d.value){ d.value=new Date().getFullYear()+'-12-21'; }
+  /* 同一個基地座標，把上次畫的範圍接回來 */
+  if(SAVED.origin && Math.abs(SAVED.origin.lon-lon)<1e-7 && Math.abs(SAVED.origin.lat-lat)<1e-7
+     && (SAVED.site || (SAVED.mass&&SAVED.mass.length))){
+    if(confirm('偵測到這個座標上次畫過基地與量體，要接回來繼續嗎？')){
+      ST.site=SAVED.site||null; ST.mass=SAVED.mass||[]; ST.recv=SAVED.recv||[];
+      computeNorth();
+      if(ST.site) $('area').value=polyArea(ST.site).toFixed(2);
+    }
+  }
+  siteStat(); draw();
+  loadBuildings(lat,lon,+$('radius').value);
+  $('mapinfo').textContent='已定位。先按「繪製基地範圍」圍出基地，再按「繪製擬建量體」。';
+};
+$('locate').onclick=function(){
+  if(!navigator.geolocation){ alert('此瀏覽器不支援定位。'); return; }
+  navigator.geolocation.getCurrentPosition(function(p){
+    $('lat').value=p.coords.latitude.toFixed(6); $('lon').value=p.coords.longitude.toFixed(6);
+    $('go').click();
+  },function(){ alert('取不到位置，請手動輸入座標。'); });
+};
+
+/* ========================================================================
+   8. 日照檢討
+   ======================================================================== */
+function wsBase(){
+  var v=$('wsdate').value || (new Date().getFullYear()+'-12-21');
+  var p=v.split('-');
+  return {date:new Date(+p[0],+p[1]-1,+p[2]), base:solarBase(new Date(+p[0],+p[1]-1,+p[2]))};
+}
+function timeList(){
+  var a=$('t0').value.split(':'), b=$('t1').value.split(':'), st=+$('step').value;
+  var h0=(+a[0])+(+a[1])/60, h1=(+b[0])+(+b[1])/60, out=[];
+  for(var t=h0;t<=h1+1e-9;t+=st/60) out.push(t);
+  return out;
+}
+function currentSun(){
+  if(ST.shadowT===null) return null;
+  var w=wsBase();
+  return sunAt(w.base, ST.shadowT, ORIGIN.lat, ORIGIN.lon, $('tmode').value, 8);
+}
+$('tslider').oninput=function(){
+  var L=timeList(); if(!L.length) return;
+  var idx=Math.round((+this.value)/100*(L.length-1));
+  ST.shadowT=L[idx];
+  var sp=currentSun();
+  var hh=Math.floor(ST.shadowT), mm=Math.round((ST.shadowT-hh)*60);
+  $('sunnow').textContent='時刻 '+('0'+hh).slice(-2)+':'+('0'+mm).slice(-2)
+    +'（'+({lmt:'地方平均太陽時',true:'真太陽時',std:'標準時 UTC+8'}[$('tmode').value])+'）\n'
+    +'太陽高度角 '+fmt(sp.alt,2)+'°　方位角 '+fmt(sp.az,2)+'°（自正北順時針）\n'
+    +(sp.alt>0 ? '陰影長度倍率 = 1/tan(h) = '+fmt(1/Math.tan(sp.alt*D2R),2)+'（建築物高度 × 此值 = 陰影長度）'
+               : '太陽在地平線下，無陰影');
+  draw();
+};
+$('shadowOnly').onclick=function(){ $('tslider').oninput.call($('tslider')); };
+
+function buildRecvPolys(){
+  if(ST.recv.length) return ST.recv.slice();
+  if(!ST.site || !ST.northEdges.length) return [];
+  var dep=+$('banddep').value, out=[];
+  for(var i=0;i<ST.northEdges.length;i++){
+    var e=ST.northEdges[i];
+    out.push([ {x:e.a.x,y:e.a.y}, {x:e.b.x,y:e.b.y},
+               {x:e.b.x+e.nx*dep, y:e.b.y+e.ny*dep},
+               {x:e.a.x+e.nx*dep, y:e.a.y+e.ny*dep} ]);
+  }
+  return out;
+}
+function blockedBy(px,py,u,blockers,alt){
+  var tanh=Math.tan(alt*D2R); if(tanh<=0) return true;
+  for(var i=0;i<blockers.length;i++){
+    var b=blockers[i], L=b.h/tanh;
+    if(L<=0.05) continue;
+    var qx=px+u.x*L, qy=py+u.y*L;
+    var mnx=Math.min(px,qx), mxx=Math.max(px,qx), mny=Math.min(py,qy), mxy=Math.max(py,qy);
+    if(b.bb.x1<mnx||b.bb.x0>mxx||b.bb.y1<mny||b.bb.y0>mxy) continue;
+    if(segHitsPoly(px,py,qx,qy,b.poly)) return true;
+  }
+  return false;
+}
+$('run').onclick=function(){
+  if(!ST.site){ alert('請先繪製基地範圍。'); return; }
+  if(!ST.mass.length){ alert('請先繪製至少一幢擬建量體。'); return; }
+  var recv=buildRecvPolys();
+  if(!recv.length){ alert('找不到北向境界線，也沒有自訂受照基地。請確認基地範圍，或自行繪製受照基地。'); return; }
+  ST.recvUsed=recv;
+
+  var H=massH();
+  var w=wsBase(), L=timeList(), cell=+$('gridm').value;
+  var tmode=$('tmode').value;
+
+  /* 取樣點 */
+  var all=[], bb={x0:1e18,y0:1e18,x1:-1e18,y1:-1e18};
+  recv.forEach(function(p){ var b=bbox(p);
+    bb.x0=Math.min(bb.x0,b.x0); bb.y0=Math.min(bb.y0,b.y0);
+    bb.x1=Math.max(bb.x1,b.x1); bb.y1=Math.max(bb.y1,b.y1); });
+  for(var x=bb.x0+cell/2;x<bb.x1;x+=cell) for(var y=bb.y0+cell/2;y<bb.y1;y+=cell){
+    var inside=false;
+    for(var r=0;r<recv.length;r++) if(pointInPoly(x,y,recv[r])){ inside=true; break; }
+    if(!inside) continue;
+    /* 落在既有建物內的點不計 */
+    var onBld=false;
+    for(var q=0;q<ST.buildings.length;q++){ var b2=ST.buildings[q];
+      if(x<b2.bb.x0||x>b2.bb.x1||y<b2.bb.y0||y>b2.bb.y1) continue;
+      if(pointInPoly(x,y,b2.poly)){ onBld=true; break; } }
+    if(onBld) continue;
+    all.push({x:x,y:y,hL:0,hR:0,runL:0});
+  }
+  if(!all.length){ alert('受照範圍內沒有可檢討的點位，請加大檢討帶深度或改畫受照基地。'); return; }
+  if(all.length*L.length>600000 &&
+     !confirm('取樣點 '+all.length+' 點 × 時刻 '+L.length+' 個，計算量偏大可能卡住數十秒。\n建議把檢討網格放大或步長改成 15 分。要繼續嗎？')) return;
+
+  var massBlk=ST.mass.map(function(p){ return {poly:p, h:H, bb:bbox(p)}; });
+  var allBlk=massBlk.concat(ST.buildings.map(function(b){ return {poly:b.poly,h:b.h,bb:b.bb}; }));
+
+  var dt=(+$('step').value)/60;
+  var suns=[];
+  for(var i=0;i<L.length;i++){
+    var s=sunAt(w.base,L[i],ORIGIN.lat,ORIGIN.lon,tmode,8);
+    suns.push({t:L[i],alt:s.alt,az:s.az,u:sunVec(s.az)});
+  }
+  for(var k=0;k<all.length;k++){
+    var p=all[k], run=0, best=0;
+    for(var j=0;j<suns.length;j++){
+      var s2=suns[j];
+      if(s2.alt<=0) { run=0; continue; }
+      var sunLit = !blockedBy(p.x,p.y,s2.u,massBlk,s2.alt);
+      if(sunLit){ p.hL+=dt; run+=dt; if(run>best) best=run; } else run=0;
+      if(!blockedBy(p.x,p.y,s2.u,allBlk,s2.alt)) p.hR+=dt;
+    }
+    p.runL=best;
+  }
+  ST.grid={pts:all, cell:cell};
+  ST.shadowT=L[Math.round(L.length/2)];
+  report(H,recv,all,L);
+  $('mapinfo').textContent='檢討完成。檢討帶內綠色為冬至累計有效日照達 1 小時以上，紅色為不足 1 小時。拖動左側「單一時刻」可看陰影移動。';
+  draw();
+};
+
+function report(H,recv,pts,L){
+  var rule=$('rule').value;
+  var lines=[], fail=0, failRun=0, minH=1e9, minR=1e9;
+  pts.forEach(function(p){ if(p.hL<1) fail++; if(p.runL<1) failRun++;
+    if(p.hL<minH) minH=p.hL; if(p.runL<minR) minR=p.runL; });
+  var pct=(fail/pts.length*100);
+
+  /* --- 免檢討條件 --- */
+  var ex=exemption();
+  var head='';
+  if(H<=21){
+    head='<div class="ok"><b>無須檢討</b>擬建建築物高度 '+fmt(H,2)+' m，未超過 21 公尺，'
+      +(rule==='tpe'?'臺北市建築物有效日照檢討辦法第4條':'建築技術規則建築設計施工編第39條之1')
+      +'僅規範超過 21 公尺部分。以下仍提供陰影模擬供設計參考。</div>';
+  } else if(ex.exempt){
+    head='<div class="ok"><b>符合免檢討條件</b>'+ex.why+'<br>以下模擬結果僅供設計參考。</div>';
+  } else {
+    head = (fail===0)
+      ? '<div class="ok"><b>模擬結果符合</b>受照範圍全部點位冬至日累計有效日照均達 1 小時以上。</div>'
+      : '<div class="bad"><b>模擬結果不符合</b>受照範圍有 '+fail+' 個點位（占 '+fmt(pct,1)+'%）冬至日累計有效日照不足 1 小時。</div>';
+  }
+
+  var calc='冬至有效日照檢討計算過程\n'
+   +'  適用規定：'+(rule==='tpe'
+      ?'臺北市建築物有效日照檢討辦法第4條（111年7月15日修正）'
+      :'建築技術規則建築設計施工編第39條之1（109年7月1日施行）')+'\n'
+   +'  受照對象：'+(rule==='tpe'?'鄰近之住宅區基地':'鄰近之住宅區或商業區基地')+'\n'
+   +'  檢討日期：'+$('wsdate').value+'　時間 '+$('t0').value+' 至 '+$('t1').value
+      +'　步長 '+$('step').value+' 分\n'
+   +'  時間基準：'+({lmt:'地方平均太陽時',true:'真太陽時',std:'標準時 UTC+8'}[$('tmode').value])+'\n'
+   +'  太陽赤緯 δ = '+fmt(wsBase().base.dec*R2D,3)+'°　均時差 = '+fmt(wsBase().base.eq,2)+' 分\n'
+   +'  基地緯度 '+fmt(ORIGIN.lat,5)+'°　經度 '+fmt(ORIGIN.lon,5)+'°\n'
+   +'  擬建建築物高度 H = '+fmt(H,2)+' m（超過 21 m 部分 '+fmt(Math.max(0,H-21),2)+' m）\n'
+   +ex.calc
+   +'  取樣點數 '+pts.length+' 點（網格 '+$('gridm').value+' m）　時刻數 '+L.length+'\n'
+   +'  ----\n'
+   +'  僅計擬建量體（法定檢討）\n'
+   +'    最小累計有效日照 '+fmt(minH,2)+' h　不足 1 h 之點位 '+fail+' 點（'+fmt(pct,1)+'%）\n'
+   +'    最小連續有效日照 '+fmt(minR,2)+' h　不足 1 h 之點位 '+failRun+' 點\n'
+   +'  含周邊現況建物（現況參考，非法定檢討）\n'
+   +'    平均累計有效日照 '+fmt(pts.reduce(function(a,p){return a+p.hR;},0)/pts.length,2)+' h\n';
+
+  $('result').innerHTML = head
+    + '<div class="calc">'+calc.replace(/</g,'&lt;')+'</div>'
+    + '<div class="note"><b>三個需要你自己判斷的地方</b>'
+    + '一、法規只寫「一小時以上之有效日照」，沒有明定採累計或連續，本工具兩者都算，送審時以主管建築機關見解為準。<br>'
+    + '二、本工具以基地地面（z=0）為檢討面，未考慮鄰地現有建物的受照樓層，正式檢討應依審查要求設定檢討高程與受照點位。<br>'
+    + '三、多幢得否個別檢討所用的「相鄰最外緣部位連線角度」，本工具以各幢形心連線近似，與法規附圖的量法不完全相同，只能當初判，實際角度請依附圖自行量測。</div>';
+
+  ST.lastRun={H:H, fail:fail, total:pts.length, pct:pct, minH:minH, minRun:minR,
+              exempt:(H<=21)||ex.exempt, calc:calc,
+              why:(H<=21?'建築物高度未超過 21 公尺':(ex.exempt?ex.why:'不符合免檢討條件，已實際檢討'))};
+}
+
+function exemption(){
+  var rule=$('rule').value, out={exempt:false, why:'', calc:''};
+  if(!ST.mass.length || !ST.site){ return out; }
+  var roadw = rule==='tpe' ? (+$('roadw').value||0) : 0;
+  /* 北向投影面寬：各量體在東西向（x）的投影寬度 */
+  var spans=ST.mass.map(function(p){ var b=bbox(p); return b.x1-b.x0; });
+  var union=unionX(ST.mass);
+  var minSet=1e9;
+  if(ST.northEdges.length){
+    for(var m=0;m<ST.mass.length;m++){
+      for(var e=0;e<ST.northEdges.length;e++){
+        var ed=ST.northEdges[e];
+        var d=polyPolyMinDist(ST.mass[m], [ed.a, ed.b, {x:ed.b.x+ed.nx*0.01,y:ed.b.y+ed.ny*0.01},
+                                            {x:ed.a.x+ed.nx*0.01,y:ed.a.y+ed.ny*0.01}]);
+        if(d<minSet) minSet=d;
+      } }
+  } else minSet=NaN;
+  var setEff = isFinite(minSet) ? minSet + roadw : NaN;
+
+  out.calc='  免檢討條件判定\n'
+   +'    量體幢數 '+ST.mass.length+'　各幢北向投影面寬 '+spans.map(function(v){return fmt(v,2);}).join(' / ')+' m\n'
+   +'    北向投影面寬合計（聯集）'+fmt(union,2)+' m\n'
+   +'    外牆面自北向境界線最小淨距離 '+(isFinite(minSet)?fmt(minSet,2)+' m':'無北向境界線')
+   + (roadw>0 ? '（加計北向鄰接道路寬 '+fmt(roadw,2)+' m 後為 '+fmt(setEff,2)+' m）':'')+'\n';
+
+  if(ST.mass.length===1 && spans[0]<=10){
+    out.exempt=true;
+    out.why='基地配置單幢建築物，且其投影於北向面寬 '+fmt(spans[0],2)+' m 未超過 10 公尺（第1項第1款）。';
+    out.calc+='    → 符合第1項第1款（單幢且北向面寬 ≤ 10 m）\n';
+    return out;
+  }
+  if(isFinite(setEff) && setEff>=6 && union<=20){
+    out.exempt=true;
+    out.why='建築物外牆面自基地北向境界線退縮 '+fmt(setEff,2)+' m（≥6 公尺）淨距離，且投影於北向最大面寬合計 '+fmt(union,2)+' m（≤20 公尺）（第1項第2款）。';
+    out.calc+='    → 符合第1項第2款（退縮 ≥ 6 m 且北向面寬合計 ≤ 20 m）\n';
+    return out;
+  }
+  out.calc+='    → 不符合免檢討條件，應實際檢討有效日照\n';
+  if(ST.mass.length>1){
+    var sep=massSeparation();
+    out.calc+='    多幢是否得個別檢討：相鄰最外緣連線角度 '+fmt(sep.ang,2)+'°　相鄰淨距離 '+fmt(sep.d,2)+' m\n'
+      +'      '+( (sep.ang>=12.5&&sep.d>=6) || (sep.ang>=37.5&&sep.d>=3)
+          ? '符合第2項但書，各幢得個別檢討（仍須外牆面自北向境界線退縮 6 m 以上）'
+          : '不符合第2項但書，各幢應合併檢討')+'\n';
+  }
+  return out;
+}
+function unionX(polys){
+  var iv=polys.map(function(p){ var b=bbox(p); return [b.x0,b.x1]; })
+              .sort(function(a,b){ return a[0]-b[0]; });
+  var tot=0, cs=null, ce=null;
+  for(var i=0;i<iv.length;i++){
+    if(cs===null){ cs=iv[i][0]; ce=iv[i][1]; continue; }
+    if(iv[i][0]<=ce) ce=Math.max(ce,iv[i][1]);
+    else { tot+=ce-cs; cs=iv[i][0]; ce=iv[i][1]; }
+  }
+  if(cs!==null) tot+=ce-cs;
+  return tot;
+}
+function massSeparation(){
+  var best={ang:0,d:1e9};
+  for(var i=0;i<ST.mass.length;i++) for(var j=i+1;j<ST.mass.length;j++){
+    var d=polyPolyMinDist(ST.mass[i],ST.mass[j]);
+    var ci=centroid(ST.mass[i]), cj=centroid(ST.mass[j]);
+    var ang=Math.abs(Math.atan2(cj.y-ci.y, cj.x-ci.x)*R2D);
+    if(ang>90) ang=180-ang;
+    if(d<best.d) best={ang:ang,d:d};
+  }
+  if(best.d>1e17) best={ang:0,d:0};
+  return best;
+}
+
+/* ========================================================================
+   9. 分區與容積試算
+   ======================================================================== */
+var ZONES_TPE=[
+ {n:'第一種住宅區', b:30, f:60,  r:'自治條例第10條'},
+ {n:'第二種住宅區', b:35, f:120, r:'自治條例第10條'},
+ {n:'第三種住宅區', b:45, f:225, r:'自治條例第10條'},
+ {n:'第四種住宅區', b:50, f:300, r:'自治條例第10條'},
+ {n:'第一種商業區', b:55, f:360, r:'自治條例第25條'},
+ {n:'第二種商業區', b:65, f:630, r:'自治條例第25條'},
+ {n:'第三種商業區', b:65, f:560, r:'自治條例第25條'},
+ {n:'第四種商業區', b:75, f:800, r:'自治條例第25條'},
+ {n:'第二種工業區', b:45, f:200, r:'自治條例第37條'},
+ {n:'第三種工業區', b:55, f:300, r:'自治條例第37條'},
+ {n:'行政區',      b:35, f:400, r:'自治條例第45條'},
+ {n:'文教區',      b:35, f:240, r:'自治條例第52條'},
+ {n:'風景區',      b:15, f:60,  r:'自治條例第66條'},
+ {n:'自訂（住三之一、住四之一等，請自行查證後填入）', b:null, f:null, r:'需查證'}
+];
+function fillZones(){
+  var city=$('city').value, s=$('zone');
+  s.innerHTML='';
+  if(city==='tpe'){
+    ZONES_TPE.forEach(function(z,i){ var o=document.createElement('option'); o.value=i; o.textContent=z.n; s.appendChild(o); });
+    s.value=2;
+  } else {
+    var o=document.createElement('option'); o.value='-1'; o.textContent='自訂（請填入建蔽率與容積率）'; s.appendChild(o);
+  }
+  applyZone();
+}
+function applyZone(){
+  if($('city').value!=='tpe') return;
+  var z=ZONES_TPE[+$('zone').value];
+  if(z && z.b!==null){ $('bcr').value=z.b; $('far').value=z.f; }
+}
+$('city').onchange=fillZones; $('zone').onchange=applyZone;
+
+$('calcFAR').onclick=function(){
+  var A=+$('area').value, bcr=+$('bcr').value, far=+$('far').value;
+  var bo=+$('bonus').value, td=+$('tdr').value, typ=+$('typ').value;
+  if(!(A>0)){ alert('請先繪製基地範圍，或直接輸入基地面積。'); return; }
+  var zn = $('city').value==='tpe' ? (ZONES_TPE[+$('zone').value]||{}) : {n:'自訂', r:'自訂'};
+  var maxBld=A*bcr/100;
+  var legal=A*far/100;
+  var bonusA=legal*bo/100, tdrA=legal*td/100;
+  var total=legal+bonusA+tdrA;
+  var typA = typ>0 ? typ : maxBld*0.9;
+  var floors=total/typA;
+  var fh=+$('mfh').value, rf=+$('mroof').value;
+  var est=Math.ceil(floors)*fh+rf;
+  var t='容積試算\n'
+   +'  使用分區：'+(zn.n||'自訂')+'（'+(zn.r||'自訂')+'）\n'
+   +'  基地面積 A = '+fmt(A)+' ㎡（'+fmt(A/3.3058,2)+' 坪）\n'
+   +'  ----\n'
+   +'  最大建築面積 = A × 建蔽率 = '+fmt(A)+' × '+fmt(bcr,1)+'% = '+fmt(maxBld)+' ㎡\n'
+   +'  法定容積樓地板面積 = A × 容積率 = '+fmt(A)+' × '+fmt(far,0)+'% = '+fmt(legal)+' ㎡\n'
+   +'  容積獎勵 '+fmt(bo,0)+'% = '+fmt(legal)+' × '+fmt(bo,0)+'% = '+fmt(bonusA)+' ㎡\n'
+   +'  容積移轉 '+fmt(td,0)+'% = '+fmt(legal)+' × '+fmt(td,0)+'% = '+fmt(tdrA)+' ㎡\n'
+   +'  總容積樓地板面積 = '+fmt(legal)+' + '+fmt(bonusA)+' + '+fmt(tdrA)+' = '+fmt(total)+' ㎡\n'
+   +'  ----\n'
+   +'  標準層樓地板面積 = '+fmt(typA)+' ㎡'+(typ>0?'（手動輸入）':'（未輸入，暫以最大建築面積 × 0.9 推估）')+'\n'
+   +'  推估地上層數 = '+fmt(total)+' ÷ '+fmt(typA)+' = '+fmt(floors,2)+' 層 → 取 '+Math.ceil(floors)+' 層\n'
+   +'  推估建築高度 = '+Math.ceil(floors)+' × '+fmt(fh,2)+' m + 屋突 '+fmt(rf,2)+' m = '+fmt(est,2)+' m\n'
+   +'  → '+(est>21?'超過 21 公尺，需進行冬至有效日照檢討':'未超過 21 公尺，無須檢討有效日照')+'\n'
+   +'  ----\n'
+   +'  註：容積獎勵與移轉的上限、可否合併、是否計入基準容積，各縣市規定不同，須依個案查證。';
+  $('farout').textContent=t;
+  var old=+$('mlv').value;
+  $('mlv').value=Math.ceil(floors); massCalc();
+  if(old!==Math.ceil(floors)) invalidate('容積試算把地上層數由 '+old+' 層改為 '+Math.ceil(floors)+' 層');
+  draw();
+};
+
+/* ========================================================================
+   10. 匯出
+   ======================================================================== */
+function handoff(){
+  var zn = $('city').value==='tpe' ? (ZONES_TPE[+$('zone').value]||{}) : {n:'自訂'};
+  return {
+    tool:'arch-design-law/solar', version:1, exportedAt:new Date().toISOString(),
+    student:{name:$('sname').value, id:$('sid').value},
+    project:{topic:$('stopic').value, parcel:$('sparcel').value},
+    site:{lat:ORIGIN.lat, lon:ORIGIN.lon, areaM2:+$('area').value,
+          zone:zn.n||'自訂', bcrPct:+$('bcr').value, farPct:+$('far').value},
+    massing:{levels:+$('mlv').value, floorH:+$('mfh').value, roofH:+$('mroof').value, heightM:massH()},
+    solar:ST.lastRun ? {rule:$('rule').value, date:$('wsdate').value,
+          exempt:ST.lastRun.exempt, reason:ST.lastRun.why,
+          minCumulativeH:ST.lastRun.minH, minContinuousH:ST.lastRun.minRun,
+          failPoints:ST.lastRun.fail, totalPoints:ST.lastRun.total} : null
+  };
+}
+function writeHandoff(){ try{ localStorage.setItem(HANDOFF, JSON.stringify(handoff())); }catch(e){} }
+function mdReport(){
+  var h=handoff(), L=[];
+  L.push('# 冬至有效日照檢討與容積試算紀錄');
+  L.push('');
+  L.push('- 姓名：'+(h.student.name||'　')+'　學號：'+(h.student.id||'　'));
+  L.push('- 設計題目／基地：'+(h.project.topic||'　'));
+  L.push('- 地段地號：'+(h.project.parcel||'　'));
+  L.push('- 基地座標：'+h.site.lat.toFixed(6)+', '+h.site.lon.toFixed(6));
+  L.push('- 匯出時間：'+new Date().toLocaleString('zh-TW'));
+  L.push('');
+  L.push('## 一、使用分區與容積');
+  L.push('');
+  L.push('```');
+  L.push($('farout').textContent||'（尚未試算）');
+  L.push('```');
+  L.push('');
+  L.push('## 二、擬建量體');
+  L.push('');
+  L.push('```');
+  L.push($('mcalc').textContent||'');
+  L.push('```');
+  L.push('');
+  L.push('## 三、冬至有效日照檢討');
+  L.push('');
+  L.push('```');
+  L.push(ST.lastRun?ST.lastRun.calc:'（尚未執行檢討）');
+  L.push('```');
+  L.push('');
+  L.push('## 四、周邊建物資料品質');
+  L.push('');
+  var unk=ST.buildings.filter(function(b){return b.src==='none';}).length;
+  var man=ST.buildings.filter(function(b){return b.src==='manual';}).length;
+  L.push('- 載入 '+ST.buildings.length+' 棟，OSM 已標註高度或樓層 '
+    +(ST.buildings.length-unk-man)+' 棟，自行補登 '+man+' 棟，仍以假設層數計算 '+unk+' 棟。');
+  L.push('- 仍以假設層數計算的建物會使「含周邊現況」的參考值失真，正式檢討前應逐棟核對。');
+  L.push('');
+  L.push('## 五、資料來源與授權');
+  L.push('');
+  L.push('- 底圖與套疊圖層：內政部國土測繪中心 WMTS，政府資料開放授權條款第1版。');
+  L.push('- 建物輪廓與樓層：OpenStreetMap 貢獻者，ODbL 授權。');
+  L.push('- 太陽位置：NOAA 太陽位置演算法，頁面內計算。');
+  L.push('- 法規：建築技術規則建築設計施工編第39條之1（109年7月1日施行）；臺北市建築物有效日照檢討辦法第4條（111年7月15日修正）；臺北市土地使用分區管制自治條例（114年7月9日修正）。');
+  L.push('');
+  L.push('## 六、交付資料（供都審檢核與綠建築評估系統讀取）');
+  L.push('');
+  L.push('```json');
+  L.push(JSON.stringify(h,null,2));
+  L.push('```');
+  return L.join('\n');
+}
+var DL=null;
+try{ if(window.claude&&claude.use){ claude.use('downloads').then(function(d){DL=d;},function(){}); } }catch(e){}
+function blobSave(name,text,mime){
+  try{
+    var b=new Blob([text],{type:(mime||'text/markdown')+';charset=utf-8'});
+    var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name; a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+  }catch(e){ alert('此環境無法直接下載，請改用「列印／存成 PDF」。'); }
+}
+function deliver(name,text,mime){
+  if(DL&&DL.save){ try{ DL.save({filename:name,data:text}).then(null,function(){blobSave(name,text,mime);}); return; }catch(e){} }
+  blobSave(name,text,mime);
+}
+$('expMd').onclick=function(){ writeHandoff();
+  deliver('冬至日照與容積檢討_'+($('sid').value||'未填學號')+'.md', mdReport()); };
+$('expPng').onclick=function(){
+  try{ var url=cv.toDataURL('image/png');
+    var a=document.createElement('a'); a.href=url; a.download='日照檢討圖_'+($('sid').value||'')+'.png'; a.click();
+  }catch(e){ alert('圖磚載入來源不允許匯出，請改用「列印／存成 PDF」。'); } };
+$('expJson').onclick=function(){ writeHandoff();
+  var s=JSON.stringify(handoff(),null,2);
+  if(navigator.clipboard){ navigator.clipboard.writeText(s).then(function(){ alert('交付資料已複製，並已寫入本機供其他工具讀取。'); },
+    function(){ prompt('請手動複製：',s); }); }
+  else prompt('請手動複製：',s); };
+$('prt').onclick=function(){ window.print(); };
+$('clrAll').onclick=function(){
+  if(!confirm('確定清除這台裝置上的全部資料（含補登的建物樓層）？建議先匯出。')) return;
+  try{ localStorage.removeItem(KEY); }catch(e){}
+  location.reload(); };
+
+/* ========================================================================
+   11. 啟動
+   ======================================================================== */
+fillZones();
+$('wsdate').value=new Date().getFullYear()+'-12-21';
+setOrigin(121.5654,25.0330);
+siteStat(); bstat(); renderList();
+window.__solar={ST:ST, VIEW:VIEW, toLocal:toLocal, draw:draw, computeNorth:computeNorth, siteStat:siteStat};
+setTimeout(function(){ resize(); $('tslider').oninput.call($('tslider')); },60);
+})();
+</script>
+</body>
+</html>

@@ -86,7 +86,7 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-si
   <h1>都市設計審議檢核系統　以新北市為例</h1>
   <p class="sub">建築設計課　基地位於都審指定地區時的設計重點　｜　共 87 項</p>
   <div class="org">中國科技大學　規劃與設計學院　建築系　｜　法規查證基準日 2026-11-29　｜
-    <a href="https://tangch-tw.github.io/arch-design-law/">回法規導航</a>　<a href="https://tangch-tw.github.io/arch-ai-hub/">AI 教學工具入口</a></div>
+    <a href="https://tangch-tw.github.io/arch-design-law/">回法規導航</a>　<a href="../solar/">冬至日照與容積試算</a>　<a href="https://tangch-tw.github.io/arch-ai-hub/">AI 教學工具入口</a></div>
 </div></header>
 
 <div class="wrap">
@@ -2333,6 +2333,39 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-si
 
   META.forEach(function(k){ var el=document.getElementById(k); if(!el) return; el.value=data['_'+k]||'';
     el.addEventListener('input',function(){ data['_'+k]=el.value; save(); }); });
+
+  /* 從「冬至有效日照檢討與容積試算工具」帶入基地資料 */
+  (function(){
+    var h=null;
+    try{ h=JSON.parse(localStorage.getItem('archTool.handoff.v1')||'null'); }catch(e){}
+    if(!h||!h.site) return;
+    var map={ sname:(h.student&&h.student.name)||'', sid:(h.student&&h.student.id)||'',
+      slot:(h.project&&h.project.parcel)||'',
+      szone:(h.site.zone||'')+(h.site.bcrPct?'　建蔽率 '+h.site.bcrPct+'%':'')
+            +(h.site.farPct?'　容積率 '+h.site.farPct+'%':'')
+            +(h.site.areaM2?'　基地面積 '+Number(h.site.areaM2).toFixed(2)+' ㎡':'') };
+    var empty=true;
+    Object.keys(map).forEach(function(k){ var el=document.getElementById(k); if(el&&el.value) empty=false; });
+    var any=false; Object.keys(map).forEach(function(k){ if(map[k]) any=true; });
+    if(!any) return;
+    var bar=document.createElement('div');
+    bar.className='note';
+    bar.innerHTML='<b>偵測到日照與容積試算工具的資料</b>'
+      +'這台裝置上有「冬至有效日照檢討與容積試算工具」匯出的基地資料（'
+      +(map.szone||'基地資料')+'）。'
+      +'<div style="margin-top:7px"><button type="button" id="hoApply">帶入基本資料</button> '
+      +'<button type="button" id="hoSkip">不要帶入</button></div>';
+    var who=document.querySelector('.who');
+    if(who&&who.parentNode) who.parentNode.insertBefore(bar, who.nextSibling);
+    var ap=document.getElementById('hoApply'), sk=document.getElementById('hoSkip');
+    if(ap) ap.addEventListener('click',function(){
+      Object.keys(map).forEach(function(k){
+        var el=document.getElementById(k);
+        if(el&&map[k]&&(!el.value||empty)){ el.value=map[k]; data['_'+k]=map[k]; } });
+      save(); bar.innerHTML='<b>已帶入</b>欄位內容仍請自行核對，日照與容積試算的結果不等同都審書件的法令檢討。';
+    });
+    if(sk) sk.addEventListener('click',function(){ bar.parentNode.removeChild(bar); });
+  })();
 
   document.querySelectorAll('[data-id]').forEach(function(el){
     var id=el.dataset.id, f=el.dataset.f;
