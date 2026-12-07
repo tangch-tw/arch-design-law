@@ -1193,6 +1193,7 @@ function handoff(){
     student:{name:$('sname').value, id:$('sid').value},
     project:{topic:$('stopic').value, parcel:$('sparcel').value},
     site:{lat:ORIGIN.lat, lon:ORIGIN.lon, areaM2:+$('area').value,
+          city:($('city').value==='tpe'?'taipei':'other'),
           zone:zn.n||'自訂', bcrPct:+$('bcr').value, farPct:+$('far').value},
     massing:{levels:+$('mlv').value, floorH:+$('mfh').value, roofH:+$('mroof').value, heightM:massH()},
     solar:ST.lastRun ? {rule:$('rule').value, date:$('wsdate').value,
