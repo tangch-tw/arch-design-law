@@ -156,6 +156,14 @@ border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-ri
       <button id="bulk">把未標註全設為假設層數</button>
     </div>
     <div class="blist" id="blist"></div>
+    <details style="margin-top:9px">
+      <summary style="cursor:pointer;font-size:13.8px;color:var(--dim)">線上服務都連不上時，手動貼入建物資料</summary>
+      <small class="hint">到 <a href="https://overpass-turbo.eu/" target="_blank" rel="noopener">overpass-turbo.eu</a>
+      跑一次查詢後按「匯出／資料」複製 JSON 貼進來；或貼入任何含建物輪廓的 GeoJSON。
+      會自動讀取 height 與 building:levels。</small>
+      <textarea id="paste" rows="4" placeholder="貼上 Overpass JSON 或 GeoJSON" style="margin-top:6px"></textarea>
+      <div class="btnrow"><button id="doPaste">讀入貼上的資料</button></div>
+    </details>
     <small class="hint">清單中的層數直接改即可，地圖上點選建物也會跳到該棟。資料來源為 OpenStreetMap，缺漏與錯誤都要自己核對航照與現場。補過的層數會存在這台裝置的瀏覽器。</small>
   </div>
 
@@ -289,6 +297,7 @@ border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-ri
 <footer>
   本工具為教學用的前期檢核與量體推估工具，計算結果不等同於建築師事務所的正式日照檢討圖說，亦不作為申請建造執照之依據。<br>
   底圖與套疊圖層取自內政部國土測繪中心 WMTS 服務，依政府資料開放授權條款第1版使用。建物輪廓與樓層數取自 OpenStreetMap，依 ODbL 授權，資料完整度各地差異很大，使用前務必自行核對。<br>
+  建物資料先向 Overpass API 的各公開節點擷取，全部無回應時改用 OpenStreetMap 主站 API 備援一次，兩者都失敗時可用「手動貼入建物資料」。法定的有效日照檢討只計算擬建量體造成的陰影，取不到周邊建物不影響檢討結果。<br>
   太陽位置採 NOAA 太陽位置演算法於頁面內計算，未使用外部服務。法規附圖之太陽方位角係以北緯23.5度冬至日平均太陽時為基準，本工具預設即採地方平均太陽時。<br>
   中國科技大學　規劃與設計學院　建築系
 </footer>
@@ -727,26 +736,92 @@ function loadBuildings(lat,lon,rad){
   var body='data='+encodeURIComponent(q);
   var msg=$('loadmsg'); msg.style.display='block';
   var i=0;
+  function done(src){
+    msg.className='ok';
+    var unk=ST.buildings.filter(function(b){return b.src==='none';}).length;
+    msg.innerHTML='<b>已載入 '+ST.buildings.length+' 棟周邊建物</b>其中 '+unk
+      +' 棟沒有樓層或高度標註，需要自己補。資料來源 '+src+'。';
+    renderList(); bstat(); draw();
+  }
   function tryNext(){
-    if(i>=OVERPASS.length){
-      msg.className='note';
-      msg.innerHTML='<b>取不到 OpenStreetMap 建物資料</b>Overpass 服務目前都沒有回應，這在尖峰時段常見。請稍候重試，或先繼續做量體與容積試算，周邊建物只影響「含現況」的參考值，不影響法定檢討。';
-      return;
-    }
+    if(i>=OVERPASS.length){ tryOsmApi(); return; }
     var ep=OVERPASS[i++];
     msg.className='info';
     msg.innerHTML='<span class="spin"></span>正在向 '+ep.split('/')[2]+' 擷取周邊建物…';
     fetchT(ep, body, 30000).then(function(txt){
       if(!txt || txt.trim().charAt(0)!=='{') throw new Error('bad');
       var j=JSON.parse(txt);
-      ingest(j.elements||[]);
-      msg.className='ok';
-      var unk=ST.buildings.filter(function(b){return b.src==='none';}).length;
-      msg.innerHTML='<b>已載入 '+ST.buildings.length+' 棟周邊建物</b>其中 '+unk+' 棟沒有樓層或高度標註，需要自己補。資料來源 '+ep.split('/')[2]+'。';
-      renderList(); bstat(); draw();
+      if(!j.elements || !j.elements.length) throw new Error('empty');
+      ingest(j.elements);
+      done(ep.split('/')[2]);
     }).catch(function(){ tryNext(); });
   }
+  /* 備援：OpenStreetMap 主站 API。它是編輯用的，回傳整個 bbox 的全部資料，
+     只在 Overpass 全部失效時用一次，並限制範圍。 */
+  function tryOsmApi(){
+    var r=Math.min(rad,400);
+    var dLat=r/110574, dLon=r/(111320*Math.cos(lat*D2R));
+    var u='https://api.openstreetmap.org/api/0.6/map?bbox='
+      +(lon-dLon).toFixed(6)+','+(lat-dLat).toFixed(6)+','
+      +(lon+dLon).toFixed(6)+','+(lat+dLat).toFixed(6);
+    msg.className='info';
+    msg.innerHTML='<span class="spin"></span>Overpass 服務目前都沒有回應，改用 OpenStreetMap 主站備援擷取（資料量較大，請稍候）…';
+    var ac=(typeof AbortController!=='undefined')?new AbortController():null;
+    var to=setTimeout(function(){ if(ac) ac.abort(); },40000);
+    fetch(u, ac?{signal:ac.signal}:{}).then(function(r2){ return r2.text(); }).then(function(txt){
+      clearTimeout(to);
+      var doc=new DOMParser().parseFromString(txt,'application/xml');
+      if(doc.getElementsByTagName('parsererror').length) throw new Error('xml');
+      var nodes={}, ns=doc.getElementsByTagName('node');
+      for(var a=0;a<ns.length;a++) nodes[ns[a].getAttribute('id')]=
+        {lat:+ns[a].getAttribute('lat'), lon:+ns[a].getAttribute('lon')};
+      var els=[], ws=doc.getElementsByTagName('way');
+      for(var w=0;w<ws.length;w++){
+        var tg={}, ts=ws[w].getElementsByTagName('tag');
+        for(var t=0;t<ts.length;t++) tg[ts[t].getAttribute('k')]=ts[t].getAttribute('v');
+        if(!tg.building) continue;
+        var geom=[], nd=ws[w].getElementsByTagName('nd');
+        for(var n=0;n<nd.length;n++){ var p=nodes[nd[n].getAttribute('ref')]; if(p) geom.push(p); }
+        if(geom.length>=4) els.push({type:'way', id:ws[w].getAttribute('id'), geometry:geom, tags:tg});
+      }
+      if(!els.length) throw new Error('none');
+      ingest(els);
+      done('api.openstreetmap.org 備援（不含多邊形群組建物）');
+    }).catch(function(){
+      clearTimeout(to);
+      msg.className='note';
+      msg.innerHTML='<b>取不到 OpenStreetMap 建物資料</b>'
+        +'Overpass 各節點與 OpenStreetMap 主站備援都沒有回應。這在尖峰時段會發生，通常過幾分鐘就恢復。<br>'
+        +'現在可以做的事：一、直接繼續畫基地與量體，法定的有效日照檢討只算擬建量體的陰影，不需要周邊建物；'
+        +'二、用第二節最下方的「手動貼入建物資料」，從 overpass-turbo 複製 JSON 貼進來。';
+    });
+  }
   tryNext();
+}
+/* 手動貼入：接受 Overpass JSON 或 GeoJSON */
+function ingestPasted(txt){
+  var j;
+  try{ j=JSON.parse(txt); }catch(e){ alert('不是合法的 JSON，請確認複製完整。'); return; }
+  var els=[];
+  if(j && j.elements){ els=j.elements; }
+  else if(j && j.type==='FeatureCollection' && j.features){
+    j.features.forEach(function(f,idx){
+      if(!f.geometry) return;
+      var polys=[];
+      if(f.geometry.type==='Polygon') polys=[f.geometry.coordinates[0]];
+      else if(f.geometry.type==='MultiPolygon') polys=f.geometry.coordinates.map(function(c){return c[0];});
+      polys.forEach(function(ring,k){
+        var geom=ring.map(function(c){ return {lon:c[0], lat:c[1]}; });
+        if(geom.length>=4) els.push({type:'way', id:'p'+idx+'_'+k, geometry:geom, tags:f.properties||{building:'yes'}});
+      });
+    });
+  }
+  if(!els.length){ alert('資料裡找不到建物輪廓。Overpass 請用「匯出／資料」的 JSON，並確認查詢有加 out geom;。'); return; }
+  ingest(els);
+  var msg=$('loadmsg'); msg.style.display='block'; msg.className='ok';
+  var unk=ST.buildings.filter(function(b){return b.src==='none';}).length;
+  msg.innerHTML='<b>已從貼上的資料讀入 '+ST.buildings.length+' 棟</b>其中 '+unk+' 棟沒有樓層或高度標註。';
+  renderList(); bstat(); draw();
 }
 function ingest(els){
   var fh=+$('fh').value, dl=+$('deflv').value, rh=+$('roofh').value;
@@ -822,6 +897,10 @@ function renderList(){
     overrides[this.dataset.bid]=this.value; persist(); recomputeHeights(); };
 }
 $('onlyunk').onclick=function(){ this.classList.toggle('on'); renderList(); };
+$('doPaste').onclick=function(){
+  var v=$('paste').value.trim();
+  if(!v){ alert('請先貼上資料。'); return; }
+  ingestPasted(v); };
 $('bulk').onclick=function(){
   var dl=$('deflv').value;
   ST.buildings.forEach(function(b){ if(b.src==='none') overrides[b.id]=dl; });
