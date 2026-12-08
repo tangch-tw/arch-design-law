@@ -168,6 +168,7 @@ border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-ri
       <button id="locate">用我的位置</button>
     </div>
     <small class="hint">座標可從 Google 地圖按右鍵複製後貼上，格式 25.0330, 121.5654 皆可直接貼到緯度欄。</small>
+    <div id="restoremsg" style="display:none"></div>
     <div id="loadmsg" class="info" style="display:none"></div>
   </div>
 
@@ -1199,14 +1200,23 @@ $('go').onclick=function(){
   tileCache={};
   VIEW.cx=0; VIEW.cy=0; VIEW.s=1.6;
   var d=$('wsdate'); if(!d.value){ d.value=new Date().getFullYear()+'-12-21'; }
-  /* 同一個基地座標，把上次畫的範圍接回來 */
+  /* 同一個基地座標，把上次畫的範圍接回來。
+     原本用 confirm，會把整頁鎖住，改成頁面內的兩顆按鈕。 */
   if(SAVED.origin && Math.abs(SAVED.origin.lon-lon)<1e-7 && Math.abs(SAVED.origin.lat-lat)<1e-7
      && (SAVED.site || (SAVED.mass&&SAVED.mass.length))){
-    if(confirm('偵測到這個座標上次畫過基地與量體，要接回來繼續嗎？')){
+    var rm=$('restoremsg'); rm.style.display='block'; rm.className='info';
+    rm.innerHTML='<b>這個座標上次畫過基地與量體</b>要接回來繼續嗎？'
+      +'<div class="btnrow" style="margin-top:8px">'
+      +'<button class="p" id="rsYes">接回上次的範圍</button>'
+      +'<button id="rsNo">重新畫</button></div>';
+    $('rsYes').onclick=function(){
       ST.site=SAVED.site||null; ST.mass=SAVED.mass||[]; ST.recv=SAVED.recv||[];
       computeNorth();
       if(ST.site) $('area').value=polyArea(ST.site).toFixed(2);
-    }
+      rm.className='ok'; rm.innerHTML='<b>已接回上次畫的範圍</b>可以直接繼續，也可以用第三節的清除鈕重畫。';
+      siteStat(); draw();
+    };
+    $('rsNo').onclick=function(){ rm.style.display='none'; };
   }
   siteStat(); draw();
   loadBuildings(lat,lon,+$('radius').value);
