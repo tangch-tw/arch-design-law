@@ -1533,18 +1533,20 @@ $('expPng').onclick=function(){
     var a=document.createElement('a'); a.href=url; a.download='日照檢討圖_'+($('sid').value||'')+'.png'; a.click();
     expMsg('<b>已匯出圖面 PNG</b>檔案在瀏覽器的下載資料夾。');
   }catch(e){ expMsg('<b>圖磚來源不允許匯出圖檔</b>請改用「列印／存成 PDF」。','note'); } };
-$('expJson').onclick=function(){ writeHandoff();
+$('expJson').onclick=function(){
+  writeHandoff();
   var s=JSON.stringify(handoff(),null,2);
-  function manual(){
-    expMsg('<b>交付資料已寫入本機</b>自動複製失敗，請從下方框內自行全選複製。'
-      +'<textarea rows="5" style="margin-top:6px" readonly>'
-      +s.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</textarea>','info');
-  }
+  /* 先給回饋再試複製。瀏覽器沒有焦點時 clipboard 的回應會一直不來，
+     若把訊息掛在它後面，學生會看到按了沒反應。 */
+  expMsg('<b>交付資料已寫入本機</b>接著開啟都市設計審議檢核系統或綠建築前期評估系統，'
+    +'頁面上方會出現「帶入」提示。要貼到別處的話，下面是完整內容。'
+    +'<textarea rows="5" style="margin-top:6px" readonly>'
+    +s.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</textarea>','ok');
   if(navigator.clipboard && navigator.clipboard.writeText){
     navigator.clipboard.writeText(s).then(function(){
-      expMsg('<b>交付資料已複製，並已寫入本機</b>接著開啟都市設計審議檢核系統或綠建築前期評估系統，頁面上方會出現「帶入」提示。');
-    }, manual);
-  } else manual(); };
+      var b=$('expmsg').querySelector('b'); if(b) b.textContent='交付資料已複製，並已寫入本機';
+    }, function(){});
+  } };
 $('prt').onclick=function(){ window.print(); };
 $('clrAll').onclick=function(){
   if(!confirm('確定清除這台裝置上的全部資料（含補登的建物樓層）？建議先匯出。')) return;
