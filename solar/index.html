@@ -300,6 +300,7 @@ border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-ri
       <button id="prt">列印／存成 PDF</button>
       <button class="o" id="clrAll">清除本機資料</button>
     </div>
+    <div id="expmsg"></div>
     <div class="info">
       <b>接到既有工具</b>
       交付資料會同時寫入本機的 <code>archTool.handoff.v1</code>，供
@@ -963,7 +964,9 @@ function loadBuildings(lat,lon,rad){
 /* 手動貼入：接受 Overpass JSON 或 GeoJSON */
 function ingestPasted(txt){
   var j;
-  try{ j=JSON.parse(txt); }catch(e){ alert('不是合法的 JSON，請確認複製完整。'); return; }
+  var msg=$('loadmsg'); msg.style.display='block';
+  try{ j=JSON.parse(txt); }catch(e){
+    msg.className='note'; msg.innerHTML='<b>不是合法的 JSON</b>請確認是整段複製，開頭是 { 結尾是 }。'; return; }
   var els=[];
   if(j && j.elements){ els=j.elements; }
   else if(j && j.type==='FeatureCollection' && j.features){
@@ -978,9 +981,11 @@ function ingestPasted(txt){
       });
     });
   }
-  if(!els.length){ alert('資料裡找不到建物輪廓。Overpass 請用「匯出／資料」的 JSON，並確認查詢有加 out geom;。'); return; }
+  if(!els.length){
+    msg.className='note';
+    msg.innerHTML='<b>資料裡找不到建物輪廓</b>Overpass 請用「匯出／資料」的 JSON，並確認查詢有加 out geom;。'; return; }
   ingest(els);
-  var msg=$('loadmsg'); msg.style.display='block'; msg.className='ok';
+  msg.className='ok';
   var unk=ST.buildings.filter(function(b){return b.src==='none';}).length;
   msg.innerHTML='<b>已從貼上的資料讀入 '+ST.buildings.length+' 棟</b>其中 '+unk+' 棟沒有樓層或高度標註。';
   renderList(); bstat(); draw();
@@ -1061,7 +1066,8 @@ function renderList(){
 $('onlyunk').onclick=function(){ this.classList.toggle('on'); renderList(); };
 $('doPaste').onclick=function(){
   var v=$('paste').value.trim();
-  if(!v){ alert('請先貼上資料。'); return; }
+  if(!v){ var m=$('loadmsg'); m.style.display='block'; m.className='note';
+    m.innerHTML='<b>還沒貼上資料</b>請先把 Overpass JSON 或 GeoJSON 貼進上面的框。'; return; }
   ingestPasted(v); };
 $('bulk').onclick=function(){
   var dl=$('deflv').value;
@@ -1081,7 +1087,8 @@ $('lat').addEventListener('change',parseLatLonPaste);
 $('go').onclick=function(){
   parseLatLonPaste();
   var lat=parseFloat($('lat').value), lon=parseFloat($('lon').value);
-  if(!isFinite(lat)||!isFinite(lon)){ alert('座標格式不正確。'); return; }
+  if(!isFinite(lat)||!isFinite(lon)){ var m2=$('loadmsg'); m2.style.display='block'; m2.className='note';
+    m2.innerHTML='<b>座標格式不正確</b>緯度與經度都要是數字，例如 25.0330 與 121.5654。'; return; }
   setOrigin(lon,lat);
   ST.site=null; ST.mass=[]; ST.recv=[]; ST.northEdges=[]; ST.grid=null; ST.recvUsed=null;
   tileCache={};
@@ -1101,11 +1108,13 @@ $('go').onclick=function(){
   $('mapinfo').textContent='已定位。先按「繪製基地範圍」圍出基地，再按「繪製擬建量體」。';
 };
 $('locate').onclick=function(){
-  if(!navigator.geolocation){ alert('此瀏覽器不支援定位。'); return; }
+  if(!navigator.geolocation){ var m3=$('loadmsg'); m3.style.display='block'; m3.className='note';
+    m3.innerHTML='<b>這個瀏覽器不支援定位</b>請手動輸入座標。'; return; }
   navigator.geolocation.getCurrentPosition(function(p){
     $('lat').value=p.coords.latitude.toFixed(6); $('lon').value=p.coords.longitude.toFixed(6);
     $('go').click();
-  },function(){ alert('取不到位置，請手動輸入座標。'); });
+  },function(){ var m4=$('loadmsg'); m4.style.display='block'; m4.className='note';
+    m4.innerHTML='<b>取不到位置</b>請手動輸入座標。'; });
 };
 
 /* ========================================================================
@@ -1166,11 +1175,15 @@ function blockedBy(px,py,u,blockers,alt){
   }
   return false;
 }
+function runMsg(t){
+  $('result').innerHTML='<div class="note"><b>還不能執行檢討</b>'+t+'</div>';
+  $('mapinfo').textContent=t;
+}
 $('run').onclick=function(){
-  if(!ST.site){ alert('請先繪製基地範圍。'); return; }
-  if(!ST.mass.length){ alert('請先繪製至少一幢擬建量體。'); return; }
+  if(!ST.site){ runMsg('請先在第三節按「繪製基地範圍」圍出基地。'); return; }
+  if(!ST.mass.length){ runMsg('請先在第三節按「繪製擬建量體」畫出至少一幢量體。'); return; }
   var recv=buildRecvPolys();
-  if(!recv.length){ alert('找不到北向境界線，也沒有自訂受照基地。請確認基地範圍，或自行繪製受照基地。'); return; }
+  if(!recv.length){ runMsg('找不到北向境界線，也沒有自訂受照基地。這通常表示基地沒有任何一段境界線朝北（法線與正北夾角在 45 度以內）。請確認基地範圍，或按「繪製受照基地」自行指定。'); return; }
   ST.recvUsed=recv;
 
   var H=massH();
@@ -1194,7 +1207,7 @@ $('run').onclick=function(){
     if(onBld) continue;
     all.push({x:x,y:y,hL:0,hR:0,runL:0});
   }
-  if(!all.length){ alert('受照範圍內沒有可檢討的點位，請加大檢討帶深度或改畫受照基地。'); return; }
+  if(!all.length){ runMsg('受照範圍內沒有可檢討的點位。請把「檢討帶外推深度」加大，或自行繪製受照基地。'); return; }
   if(all.length*L.length>600000 &&
      !confirm('取樣點 '+all.length+' 點 × 時刻 '+L.length+' 個，計算量偏大可能卡住數十秒。\n建議把檢討網格放大或步長改成 15 分。要繼續嗎？')) return;
 
@@ -1391,7 +1404,7 @@ $('city').onchange=fillZones; $('zone').onchange=applyZone;
 $('calcFAR').onclick=function(){
   var A=+$('area').value, bcr=+$('bcr').value, far=+$('far').value;
   var bo=+$('bonus').value, td=+$('tdr').value, typ=+$('typ').value;
-  if(!(A>0)){ alert('請先繪製基地範圍，或直接輸入基地面積。'); return; }
+  if(!(A>0)){ $('farout').textContent='請先繪製基地範圍，或直接在「基地面積」欄輸入數字。'; return; }
   var zn = $('city').value==='tpe' ? (ZONES_TPE[+$('zone').value]||{}) : {n:'自訂', r:'自訂'};
   var maxBld=A*bcr/100;
   var legal=A*far/100;
@@ -1496,12 +1509,18 @@ function mdReport(){
 }
 var DL=null;
 try{ if(window.claude&&claude.use){ claude.use('downloads').then(function(d){DL=d;},function(){}); } }catch(e){}
+/* 匯出區的訊息一律寫在頁面上，不用 alert。alert 會把整頁鎖住，
+   在教室裡常見學生以為當掉。 */
+function expMsg(html, kind){
+  $('expmsg').innerHTML='<div class="'+(kind||'ok')+'">'+html+'</div>';
+}
 function blobSave(name,text,mime){
   try{
     var b=new Blob([text],{type:(mime||'text/markdown')+';charset=utf-8'});
     var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name; a.click();
     setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
-  }catch(e){ alert('此環境無法直接下載，請改用「列印／存成 PDF」。'); }
+    expMsg('<b>已匯出 '+name+'</b>檔案在瀏覽器的下載資料夾。');
+  }catch(e){ expMsg('<b>這個環境無法直接下載</b>請改用「列印／存成 PDF」。','note'); }
 }
 function deliver(name,text,mime){
   if(DL&&DL.save){ try{ DL.save({filename:name,data:text}).then(null,function(){blobSave(name,text,mime);}); return; }catch(e){} }
@@ -1512,12 +1531,20 @@ $('expMd').onclick=function(){ writeHandoff();
 $('expPng').onclick=function(){
   try{ var url=cv.toDataURL('image/png');
     var a=document.createElement('a'); a.href=url; a.download='日照檢討圖_'+($('sid').value||'')+'.png'; a.click();
-  }catch(e){ alert('圖磚載入來源不允許匯出，請改用「列印／存成 PDF」。'); } };
+    expMsg('<b>已匯出圖面 PNG</b>檔案在瀏覽器的下載資料夾。');
+  }catch(e){ expMsg('<b>圖磚來源不允許匯出圖檔</b>請改用「列印／存成 PDF」。','note'); } };
 $('expJson').onclick=function(){ writeHandoff();
   var s=JSON.stringify(handoff(),null,2);
-  if(navigator.clipboard){ navigator.clipboard.writeText(s).then(function(){ alert('交付資料已複製，並已寫入本機供其他工具讀取。'); },
-    function(){ prompt('請手動複製：',s); }); }
-  else prompt('請手動複製：',s); };
+  function manual(){
+    expMsg('<b>交付資料已寫入本機</b>自動複製失敗，請從下方框內自行全選複製。'
+      +'<textarea rows="5" style="margin-top:6px" readonly>'
+      +s.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</textarea>','info');
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(s).then(function(){
+      expMsg('<b>交付資料已複製，並已寫入本機</b>接著開啟都市設計審議檢核系統或綠建築前期評估系統，頁面上方會出現「帶入」提示。');
+    }, manual);
+  } else manual(); };
 $('prt').onclick=function(){ window.print(); };
 $('clrAll').onclick=function(){
   if(!confirm('確定清除這台裝置上的全部資料（含補登的建物樓層）？建議先匯出。')) return;
