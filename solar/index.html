@@ -1589,8 +1589,8 @@ function fetchWind(){
             years:[startY,endY], hours:T.length, seasons:{} };
     Object.keys(SEASONS).forEach(function(k){ w.seasons[k]=buildRose(T,sp,dr,SEASONS[k].m); });
     if(!w.seasons.year) throw new Error('empty');
-    var d=Math.round(Math.hypot((j.latitude-lat)*110574,(j.longitude-lon)*111320*Math.cos(lat*D2R)));
-    w.gridDist=d;
+    w.gridDist=Math.round(Math.hypot((j.latitude-lat)*110574,
+                                     (j.longitude-lon)*111320*Math.cos(lat*D2R)));
     ST.wind=w;
     try{ localStorage.setItem(ck, JSON.stringify(w)); }catch(e){}
     renderWind(false);
@@ -1603,9 +1603,12 @@ function fetchWind(){
 
 function renderWind(cached){
   var w=ST.wind; if(!w) return;
+  var km=w.gridDist/1000;
   $('wmsg').innerHTML='<div class="ok"><b>風氣候資料已載入'+(cached?'（本機快取）':'')+'</b>'
     +w.years[0]+' 至 '+w.years[1]+' 年共 '+w.hours.toLocaleString('en-US')+' 筆逐時資料。'
-    +'資料格點位於基地東偏 '+w.gridDist+' 公尺處，高程 '+w.grid.elev+' 公尺。</div>';
+    +'資料格點距基地約 '+fmt(km,1)+' 公里，格點高程 '+w.grid.elev+' 公尺。'
+    +(km>8?'　格點離基地偏遠，市區內的實際風場會與此有明顯差距，只能當作區域風氣候。':'')
+    +'</div>';
   drawRose();
   windStat();
 }
@@ -1665,7 +1668,7 @@ function windStat(){
   var w=ST.wind; if(!w){ $('wstat').innerHTML=''; return; }
   var se=$('wseason').value, R=w.seasons[se];
   if(!R){ $('wstat').innerHTML=''; return; }
-  var rows=[['季節','平均<br>風速','最大<br>陣風','靜風<br>比例','盛行風向 1','盛行風向 2','盛行風向 3']];
+  var rows=[['季節','平均<br>風速','最大<br>風速','靜風<br>比例','盛行風向 1','盛行風向 2','盛行風向 3']];
   Object.keys(SEASONS).forEach(function(k){
     var r=w.seasons[k]; if(!r) return;
     var row=[SEASONS[k].name, fmt(r.mean,2), fmt(r.max,1), fmt(r.calmPct,1)+'%'];
@@ -1675,7 +1678,10 @@ function windStat(){
   var h='<table class="t"><tr>'+rows[0].map(function(x){return '<th>'+x+'</th>';}).join('')+'</tr>';
   for(var i=1;i<rows.length;i++) h+='<tr>'+rows[i].map(function(x){return '<td>'+x+'</td>';}).join('')+'</tr>';
   h+='</table>';
-  h+='<small class="hint">風速單位為 m/s。風向指風吹來的方向，「東北東」就是風從東北東方吹過來。'
+  h+='<small class="hint">風速單位為 m/s，為地面上 10 公尺高的平均風速，不是陣風，'
+    +'也不是建築物頂部的風速；高樓頂部實際會比這個數字大。'
+    +'ERA5 的網格邊長約 25 公里，地形與市區粗糙度都是平均值，因此這組數字代表的是區域風氣候，'
+    +'不是基地的實際風場。風向指風吹來的方向，「東北東」就是風從東北東方吹過來。'
     +'靜風比例是風速低於 0.5 m/s 的時數占比，這段時間沒有穩定的風向可用。</small>';
   $('wstat').innerHTML=h;
 }
@@ -1811,7 +1817,7 @@ function handoff(){
       source:'Open-Meteo ERA5', years:ST.wind.years, hours:ST.wind.hours,
       seasons: Object.keys(SEASONS).reduce(function(o,k){
         var r=ST.wind.seasons[k]; if(r) o[k]={ name:SEASONS[k].name, meanMs:+r.mean.toFixed(2),
-          maxMs:+r.max.toFixed(1), calmPct:+r.calmPct.toFixed(1),
+          maxMeanMs:+r.max.toFixed(1), calmPct:+r.calmPct.toFixed(1),
           prevailing:r.top.map(function(t){ return {dir:DIR16[t.i], pct:+t.pct.toFixed(1)}; }) };
         return o; },{}),
       massing: ST.windRun ? { season:ST.windRun.seasonName, prevailing:ST.windRun.fromName,
@@ -1864,7 +1870,8 @@ function mdReport(){
     L.push('## 五、風環境（定性評估）');
     L.push('');
     L.push('- 風氣候資料：Open-Meteo ERA5 再分析，'+ST.wind.years[0]+' 至 '+ST.wind.years[1]
-      +' 年共 '+ST.wind.hours+' 筆逐時資料，格點距基地約 '+ST.wind.gridDist+' 公尺。');
+      +' 年共 '+ST.wind.hours+' 筆逐時資料，格點距基地約 '+fmt(ST.wind.gridDist/1000,1)
+      +' 公里，風速為地面上 10 公尺高的平均風速。');
     Object.keys(SEASONS).forEach(function(k){
       var r=ST.wind.seasons[k]; if(!r) return;
       L.push('- '+SEASONS[k].name+'：平均風速 '+fmt(r.mean,2)+' m/s，靜風 '+fmt(r.calmPct,1)
