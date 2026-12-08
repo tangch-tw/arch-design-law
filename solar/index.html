@@ -2239,7 +2239,11 @@ function windAnalysis(){
       if(!segHitsPoly(R2.ax,R2.ay,R2.bx,R2.by,b.poly)) continue;
       if(seen[b.id]) return;
       seen[b.id]=1;
-      blockers.push({d:Math.hypot(b.c.x-cen.x,b.c.y-cen.y), h:b.h, name:b.name});
+      /* 距離取量體形心到該棟最近一角，判斷尾流影響時看的是間距不是中心距 */
+      var dmin=1e18;
+      for(var v=0;v<b.poly.length;v++)
+        dmin=Math.min(dmin, Math.hypot(b.poly[v].x-cen.x, b.poly[v].y-cen.y));
+      blockers.push({d:dmin, h:b.h, name:b.name});
       return;
     }
   });
@@ -2283,8 +2287,8 @@ function renderWindOut(){
    +'  風影區長度 = '+$('wwake').value+' × H = '+fmt(r.wakeLen,1)+' m（經驗法則示意，非模擬結果）\n';
   if(r.blockers.length){
     calc+='  上風處 '+$('wup').value+' m、迎風面寬度範圍內有 '+r.blockers.length+' 棟建物遮擋，最近一棟距 '
-      +fmt(r.blockers[0].d,1)+' m、高 '+fmt(r.blockers[0].h,1)+' m\n'
-      +'    距離為該棟高度的 '+fmt(r.blockers[0].d/r.blockers[0].h,1)+' 倍'
+      +fmt(r.blockers[0].d,1)+' m（量體至該棟最近角）、高 '+fmt(r.blockers[0].h,1)+' m\n'
+      +'    間距為該棟高度的 '+fmt(r.blockers[0].d/r.blockers[0].h,1)+' 倍'
       +(r.blockers[0].d/r.blockers[0].h<6 ? '，通常仍在其尾流影響範圍內\n' : '，多半已脫離其尾流\n');
   } else {
     calc+='  上風處 '+$('wup').value+' m、迎風面寬度範圍內沒有建物遮擋，基地直接承受盛行風\n';
