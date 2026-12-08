@@ -10,7 +10,7 @@
  *   二、其餘同源 GET 走 stale-while-revalidate：先回快取讓畫面立刻出來，
  *       背景再更新。離線時直接用快取，功能不受影響。
  */
-const VERSION = '2026-12-08b';
+const VERSION = '2026-12-08c';
 const CACHE = 'arch-design-law-' + VERSION;
 
 const PRECACHE = [

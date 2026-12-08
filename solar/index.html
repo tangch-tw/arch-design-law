@@ -291,8 +291,10 @@ border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-ri
       <b>這一節的性質和日照不一樣</b>
       日照有明確的數值門檻可以判定符合與否；風環境在台灣法規上是「應評估」，
       而且指定方法是風洞試驗或數值模擬。<a href="https://laws.gov.taipei/law/LawSearch/LawPrint/FL082483?type=0" target="_blank" rel="noopener">臺北市推動宜居永續城市環境影響評估審議規範</a>
-      第二十點規定，高樓建築開發案應進行行人風場評估。本節做的是設計前期的風氣候與配置關係分析，
-      不是風場模擬，不能取代上述評估。
+      第二十點規定，高樓建築開發案應進行行人風場評估。而依
+      <a href="https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=O0090012&amp;flno=26" target="_blank" rel="noopener">開發行為應實施環境影響評估細目及範圍認定標準</a>
+      第二十六條（115 年 2 月 5 日修正），高度 120 公尺以上的高樓建築才應實施環評。
+      本節做的是設計前期的風氣候與配置關係分析，不是風場模擬，不能取代上述評估。
     </div>
     <div class="grid2">
       <div class="f"><label>資料年期</label>
@@ -1725,15 +1727,24 @@ function windAnalysis(){
   });
   blockers.sort(function(a,b){ return a.d-b.d; });
 
-  /* 長軸與風向 */
+  /* 長軸與風向。先看量體夠不夠細長，接近方形時談長軸沒有意義 */
+  var pts=[]; ST.mass.forEach(function(q){ pts=pts.concat(q); });
+  var vx=Math.sin(longest.az*D2R), vy=Math.cos(longest.az*D2R);
+  var u0=1e18,u1=-1e18,v0=1e18,v1=-1e18;
+  pts.forEach(function(q){ var u=q.x*vx+q.y*vy, v=-q.x*vy+q.y*vx;
+    if(u<u0)u0=u; if(u>u1)u1=u; if(v<v0)v0=v; if(v>v1)v1=v; });
+  var lenA=u1-u0, lenB=v1-v0, aspect=(lenB>0.1?lenA/lenB:1);
   var axisDiff=angDiff(longest.az, fromAz);
-  var axisRel = axisDiff<30||axisDiff>150 ? '與盛行風向大致平行' :
-                (axisDiff>60&&axisDiff<120 ? '與盛行風向大致垂直' : '與盛行風向斜交');
+  var slender=aspect>=1.25;
+  var axisRel = !slender ? '量體接近方形，長軸方向的參考價值有限' :
+                (axisDiff<30||axisDiff>150 ? '與盛行風向大致平行' :
+                (axisDiff>60&&axisDiff<120 ? '與盛行風向大致垂直' : '與盛行風向斜交'));
 
   ST.windRun={ season:se, seasonName:SEASONS[se].name, fromIdx:k, fromAz:fromAz, toAz:toAz,
     fromName:DIR16[k], fromNameTw:DIR16TW[k], freq:R.totPct[k], mean:R.mean,
     wakeLen:wakeLen, H:H, windWidth:windWidth, leeWidth:leeWidth,
     axisAz:longest.az, axisDiff:axisDiff, axisRel:axisRel,
+    aspect:aspect, slender:slender, levels:+$('mlv').value,
     blockers:blockers.slice(0,3), faces:faces };
 
   renderWindOut();
@@ -1747,7 +1758,9 @@ function renderWindOut(){
    +'  季節：'+r.seasonName+'　盛行風向 '+r.fromName+'（'+r.fromNameTw+'，自 '+fmt(r.fromAz,1)+'° 吹來）\n'
    +'    該方位時數占比 '+fmt(r.freq,1)+'%　該季平均風速 '+fmt(r.mean,2)+' m/s\n'
    +'  擬建建築物高度 H = '+fmt(r.H,2)+' m\n'
-   +'  量體長軸方位 '+fmt(r.axisAz,1)+'°，與盛行風夾角 '+fmt(r.axisDiff,1)+'°（'+r.axisRel+'）\n'
+   +'  量體長寬比 '+fmt(r.aspect,2)
+   +(r.slender ? '　長軸方位 '+fmt(r.axisAz,1)+'°，與盛行風夾角 '+fmt(r.axisDiff,1)+'°（'+r.axisRel+'）\n'
+               : '（'+r.axisRel+'）\n')
    +'  迎風面投影寬度合計 '+fmt(r.windWidth,2)+' m\n'
    +'  風影區長度 = '+$('wwake').value+' × H = '+fmt(r.wakeLen,1)+' m（經驗法則示意，非模擬結果）\n';
   if(r.blockers.length){
@@ -1761,22 +1774,46 @@ function renderWindOut(){
 
   var tips=[];
   if(sum&&win){
-    var sIdx=sum.topIdx, wIdx=win.topIdx;
-    tips.push('夏季盛行風為 '+DIR16[sIdx]+'（'+DIR16TW[sIdx]+'）平均 '+fmt(sum.mean,2)
-      +' m/s，冬季為 '+DIR16[wIdx]+'（'+DIR16TW[wIdx]+'）平均 '+fmt(win.mean,2)
-      +' m/s。兩季風向差 '+fmt(angDiff(sIdx*22.5,wIdx*22.5),0)
-      +' 度，夏季導風與冬季擋風要分開處理。');
+    var sIdx=sum.topIdx, wIdx=win.topIdx, dSW=angDiff(sIdx*22.5, wIdx*22.5);
+    var base='夏季盛行風為 '+DIR16TW[sIdx]+' 平均 '+fmt(sum.mean,2)
+      +' m/s，冬季為 '+DIR16TW[wIdx]+' 平均 '+fmt(win.mean,2)+' m/s，兩季夾角 '+fmt(dSW,0)+' 度。';
+    if(dSW<=22.5)
+      tips.push(base+'兩季風向幾乎重合，同一個面既是夏季的進風面，也是冬季的受風面，靠配置把兩者分到不同立面是做不到的。'
+        +'這種情況要在同一個開口上處理：可調整的開口、深陽台、導風板或落葉喬木，讓夏季開、冬季關。');
+    else if(dSW>=135)
+      tips.push(base+'兩季風向接近相反，可以分到不同立面處理：夏季迎風面開大、冬季迎風面縮小開口並加設緩衝空間。');
+    else
+      tips.push(base+'兩季風向斜交，導風與擋風可以分配到不同立面，但會有一兩個面同時承擔兩季的風，那幾個面要優先檢討。');
   }
-  if(r.axisDiff>60&&r.axisDiff<120)
-    tips.push('量體長軸與'+r.seasonName+'盛行風大致垂直，迎風面大。夏季有利於導入通風，冬季則要注意東北向開口的防風。');
+  if(r.slender){
+    if(r.axisDiff>60&&r.axisDiff<120)
+      tips.push('量體長軸與'+r.seasonName+'盛行風大致垂直，迎風面大。夏季有利於導入通風，冬季則要注意迎風側開口的防風。');
+    else if(r.axisDiff<30||r.axisDiff>150)
+      tips.push('量體長軸與'+r.seasonName+'盛行風大致平行，迎風面小。冬季較不受風，但夏季自然通風的進風面也跟著變小。');
+    else
+      tips.push('量體長軸與'+r.seasonName+'盛行風斜交，兩個相鄰立面都會受風，轉角處的加速要特別留意。');
+  } else {
+    tips.push('量體長寬比 '+fmt(r.aspect,2)+'，接近方形，各向受風條件相近。'
+      +'要靠配置調整風環境，得先讓量體在某個方向上拉長，或用開口、挑空、退縮來造出方向性。');
+  }
+  /* 法規關卡：環評門檻與高層建築物 */
+  if(r.H>=120)
+    tips.push('擬建高度 '+fmt(r.H,1)+' 公尺已達 120 公尺，依開發行為應實施環境影響評估細目及範圍認定標準'
+      +'第二十六條（115 年 2 月 5 日修正）應實施環境影響評估。'
+      +'臺北市的案件並適用前述審議規範第二十點，必須以模型試驗或數值模擬進行行人風場評估。本節不能替代該評估。');
+  else if(r.H>=50||r.levels>=16)
+    tips.push('擬建高度 '+fmt(r.H,1)+' 公尺、'+r.levels+' 層，已屬建築技術規則建築設計施工編'
+      +'第二百二十七條所稱的高層建築物（高度五十公尺或十六層以上）。'
+      +'雖未達環評的 120 公尺門檻，立面下衝風與轉角加速仍是都審與鄰房意見常見的爭點，'
+      +'設計上可以用裙樓、雨遮、退縮或植栽在人行高度做緩衝。');
   else
-    tips.push('量體長軸與'+r.seasonName+'盛行風大致平行，迎風面小。冬季較不受風，但夏季自然通風的進風面也跟著變小。');
-  if(r.H>=25&&r.windWidth>=30)
-    tips.push('建築物高度 '+fmt(r.H,1)+' 公尺、迎風面投影寬度 '+fmt(r.windWidth,1)
-      +' 公尺，屬於容易在立面產生下衝風、在轉角產生加速的量體。這正是都審關切的行人風場議題，設計上可考慮加設裙樓、雨遮或植栽緩衝。');
+    tips.push('擬建高度 '+fmt(r.H,1)+' 公尺，未達高層建築物規模，行人風場通常不是審議重點。'
+      +'這一節的重點放在基地本身的通風與開放空間舒適度即可。'
+      +'另須注意環評的門檻不只高度，新市區建設、開發面積與環境敏感區位都另有規定。');
   if(ST.mass.length>1)
     tips.push('多幢配置時，兩幢之間若正對盛行風，會形成風道而加速；錯開配置可以降低這個效應。');
-  tips.push('風影區只是以建築高度倍數畫出的示意範圍，真實尾流受到量體比例、周邊建物與地形影響，差異很大。要提出正式評估必須做風洞試驗或數值模擬。');
+  tips.push('風影區只是以建築高度倍數畫出的示意範圍，真實尾流受到量體比例、周邊建物與地形影響，差異很大。'
+    +'要提出正式評估必須做風洞試驗或數值模擬。');
 
   r.calcText=calc;
   var h='<div class="calc">'+calc.replace(/</g,'&lt;')+'</div>';
@@ -1895,7 +1932,12 @@ function mdReport(){
   L.push('- 底圖與套疊圖層：內政部國土測繪中心 WMTS，政府資料開放授權條款第1版。');
   L.push('- 建物輪廓與樓層：OpenStreetMap 貢獻者，ODbL 授權。');
   L.push('- 太陽位置：NOAA 太陽位置演算法，頁面內計算。');
-  if(ST.wind) L.push('- 風速風向：Open-Meteo ERA5 再分析資料（CC BY 4.0），風花圖於頁面內計算。');
+  if(ST.wind){
+    L.push('- 風速風向：Open-Meteo ERA5 再分析資料（CC BY 4.0），風花圖於頁面內計算。');
+    L.push('- 風環境相關法規：開發行為應實施環境影響評估細目及範圍認定標準第26條（115年2月5日修正）；'
+      +'臺北市推動宜居永續城市環境影響評估審議規範第20點（115年1月21日修正）；'
+      +'建築技術規則建築設計施工編第227條（高層建築物之定義）。');
+  }
   L.push('- 法規：建築技術規則建築設計施工編第39條之1（109年7月1日施行）；臺北市建築物有效日照檢討辦法第4條（111年7月15日修正）；臺北市土地使用分區管制自治條例（114年7月9日修正）。');
   L.push('');
   L.push(ST.wind ? '## 七、交付資料（供都審檢核與綠建築評估系統讀取）'
