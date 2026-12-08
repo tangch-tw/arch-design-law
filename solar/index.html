@@ -864,9 +864,12 @@ function massCalc(){
   $('mcalc').textContent=t;
 }
 function invalidate(reason){
-  if(!ST.lastRun && !ST.grid) return;
+  /* 已經顯示過失效提示時也要更新原因，否則第二次改動會留著第一次的舊數字 */
+  var had = !!(ST.lastRun || ST.grid);
+  var showing = $('result').querySelector('[data-stale]') !== null;
+  if(!had && !showing) return;
   ST.lastRun=null; ST.grid=null;
-  $('result').innerHTML='<div class="note"><b>日照檢討結果已失效</b>'+reason
+  $('result').innerHTML='<div class="note" data-stale="1"><b>日照檢討結果已失效</b>'+reason
     +'，請重新按「執行日照檢討」。在重算之前，匯出的交付資料不會包含日照結果。</div>';
   draw();
 }
