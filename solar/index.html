@@ -198,13 +198,17 @@ border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-ri
       <button id="drawSite">繪製基地範圍</button>
       <button id="drawMass">繪製擬建量體</button>
       <button id="drawRecv">繪製受照基地</button>
-      <button class="o" id="clearDraw">清除繪製</button>
+    </div>
+    <div class="btnrow">
+      <button class="o" id="clearMass">清除量體</button>
+      <button class="o" id="clearRecv">清除受照基地</button>
+      <button class="o" id="clearDraw">全部清除</button>
     </div>
     <label style="display:flex;align-items:center;gap:7px;margin-top:8px;font-size:14.1px;cursor:pointer">
       <input type="checkbox" id="rectMode" style="width:18px;height:18px;accent-color:var(--green)">
       用矩形拖曳，不要逐點點擊
     </label>
-    <small class="hint">按上面任一個繪製鈕後，地圖的游標會變成十字。<b>逐點模式</b>：在地圖上一點一點點出範圍，至少三點，然後按右鍵、按 Enter、或點回第一個點收尾。<b>矩形模式</b>：勾選上面那一列，直接在地圖上按住拖一個框就好。畫到一半按 Esc 取消、Backspace 退一點。受照基地不畫時，系統自動以北向境界線外推產生檢討帶。</small>
+    <small class="hint">按上面任一個繪製鈕後，地圖的游標會變成十字。<b>逐點模式</b>：在地圖上一點一點點出範圍，至少三點，然後按右鍵、按 Enter、或點回第一個點收尾。<b>矩形模式</b>：勾選上面那一列，直接在地圖上按住拖一個框就好。畫到一半按 Esc 取消、Backspace 退一點。受照基地不畫時，系統自動以北向境界線外推產生檢討帶。<b>試不同量體時按「清除量體」就好</b>，基地範圍會保留。</small>
     <div id="sitestat" style="margin-top:9px"></div>
     <h3>擬建量體高度</h3>
     <div class="grid3">
@@ -807,6 +811,15 @@ function startDrawRefresh(){
     ? '改成矩形模式：在地圖上按住滑鼠拖出一個矩形。'
     : '改成逐點模式：在地圖上一點一點點出範圍（至少三點）。';
 }
+$('clearMass').onclick=function(){
+  if(!ST.mass.length){ $('mapinfo').textContent='目前沒有量體可以清除。'; return; }
+  ST.mass=[]; ST.grid=null; ST.lastRun=null; $('result').innerHTML='';
+  $('mapinfo').textContent='量體已清除，基地範圍保留。重畫量體後再按「執行日照檢討」。';
+  siteStat(); persist(); draw(); };
+$('clearRecv').onclick=function(){
+  ST.recv=[]; ST.recvUsed=null; ST.grid=null; ST.lastRun=null; $('result').innerHTML='';
+  $('mapinfo').textContent='自訂受照基地已清除，改回以北向境界線自動外推檢討帶。';
+  siteStat(); persist(); draw(); };
 $('clearDraw').onclick=function(){ ST.site=null; ST.mass=[]; ST.recv=[]; ST.northEdges=[];
   ST.grid=null; ST.recvUsed=null; ST.tmp=[]; ST.draw=null; ST.rectA=ST.rectB=null; ST.lastRun=null;
   $('result').innerHTML=''; drawBar(); siteStat(); persist(); draw(); };
