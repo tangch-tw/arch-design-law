@@ -2217,18 +2217,31 @@ function windAnalysis(){
     }
   });
 
-  /* 上風處遮蔽 */
+  /* 上風處遮蔽：量體有寬度，單一條射線會漏掉偏一側的建物，
+     所以在迎風面寬度上平均取五條平行射線掃。 */
   var cen=centroid(ST.mass[0]);
   var ux=Math.sin(fromAz*D2R), uy=Math.cos(fromAz*D2R);   /* 朝上風方向 */
   var reach=+$('wup').value;
-  var qx=cen.x+ux*reach, qy=cen.y+uy*reach;
-  var blockers=[];
+  var halfW=Math.max(windWidth, 8)/2, nx2=-uy, ny2=ux;
+  var rays=[], ri;
+  for(ri=-2;ri<=2;ri++){
+    var off=halfW*ri/2;
+    rays.push({ax:cen.x+nx2*off, ay:cen.y+ny2*off,
+               bx:cen.x+nx2*off+ux*reach, by:cen.y+ny2*off+uy*reach});
+  }
+  var seen={}, blockers=[];
   ST.buildings.forEach(function(b){
-    var bb=b.bb;
-    var mnx=Math.min(cen.x,qx), mxx=Math.max(cen.x,qx), mny=Math.min(cen.y,qy), mxy=Math.max(cen.y,qy);
-    if(bb.x1<mnx||bb.x0>mxx||bb.y1<mny||bb.y0>mxy) return;
-    if(!segHitsPoly(cen.x,cen.y,qx,qy,b.poly)) return;
-    blockers.push({d:Math.hypot(b.c.x-cen.x,b.c.y-cen.y), h:b.h, name:b.name});
+    for(var k2=0;k2<rays.length;k2++){
+      var R2=rays[k2], bb=b.bb;
+      var mnx=Math.min(R2.ax,R2.bx)-1, mxx=Math.max(R2.ax,R2.bx)+1;
+      var mny=Math.min(R2.ay,R2.by)-1, mxy=Math.max(R2.ay,R2.by)+1;
+      if(bb.x1<mnx||bb.x0>mxx||bb.y1<mny||bb.y0>mxy) continue;
+      if(!segHitsPoly(R2.ax,R2.ay,R2.bx,R2.by,b.poly)) continue;
+      if(seen[b.id]) return;
+      seen[b.id]=1;
+      blockers.push({d:Math.hypot(b.c.x-cen.x,b.c.y-cen.y), h:b.h, name:b.name});
+      return;
+    }
   });
   blockers.sort(function(a,b){ return a.d-b.d; });
 
@@ -2269,12 +2282,12 @@ function renderWindOut(){
    +'  迎風面投影寬度合計 '+fmt(r.windWidth,2)+' m\n'
    +'  風影區長度 = '+$('wwake').value+' × H = '+fmt(r.wakeLen,1)+' m（經驗法則示意，非模擬結果）\n';
   if(r.blockers.length){
-    calc+='  上風處 '+$('wup').value+' m 內有 '+r.blockers.length+' 棟建物遮擋，最近一棟距 '
+    calc+='  上風處 '+$('wup').value+' m、迎風面寬度範圍內有 '+r.blockers.length+' 棟建物遮擋，最近一棟距 '
       +fmt(r.blockers[0].d,1)+' m、高 '+fmt(r.blockers[0].h,1)+' m\n'
       +'    距離為該棟高度的 '+fmt(r.blockers[0].d/r.blockers[0].h,1)+' 倍'
       +(r.blockers[0].d/r.blockers[0].h<6 ? '，通常仍在其尾流影響範圍內\n' : '，多半已脫離其尾流\n');
   } else {
-    calc+='  上風處 '+$('wup').value+' m 內沒有建物遮擋，基地直接承受盛行風\n';
+    calc+='  上風處 '+$('wup').value+' m、迎風面寬度範圍內沒有建物遮擋，基地直接承受盛行風\n';
   }
 
   var tips=[];
