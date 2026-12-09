@@ -2780,8 +2780,10 @@ function recordAnim(mode){
       ? '涵蓋 '+pad2(Math.floor(v0/60))+':'+pad2(v0%60)+' 至 '+pad2(Math.floor(v1/60))+':'+pad2(v1%60)
         +'（當天日出前與日落後各留 20 分鐘）'
       : '涵蓋一整年，時刻固定在 '+$('timeval').textContent;
-    recMsg('<b>影片已匯出</b>'+sec+' 秒、'+FPS+' fps、WebM 格式，'+rng+'。檔案在瀏覽器的下載資料夾。'
-      +'可以直接拖進 Keynote 或放進網頁；若要給 PowerPoint 用，請先轉成 MP4。','ok');
+    recMsg('<b>影片已匯出</b>'+sec+' 秒、'+FPS+' fps、WebM 格式，約 '
+      +(blob.size/1048576).toFixed(1)+' MB，'+rng+'。檔案在瀏覽器的下載資料夾。'
+      +'可以直接拖進 Keynote 或放進網頁；若要給 PowerPoint 用，請先轉成 MP4。'
+      +'正射影像底圖的細節多，檔案會比較大，想縮小可以把底圖換成電子地圖或關掉。','ok');
   };
 
   REC.on=true;
