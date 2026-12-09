@@ -34,6 +34,21 @@ header .org a{color:#cfe0d7;}
 .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
 .f{display:flex;flex-direction:column;}
 .f label{font-size:13.2px;color:var(--dim);margin-bottom:3px;}
+/* 拉桿列：左邊名稱、右邊即時數值，下方拉桿 */
+.sld{margin:12px 0 4px;}
+.sld .lab{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px;}
+.sld .lab span{font-size:13.2px;color:var(--dim);}
+.sld .lab b{font-size:15.4px;font-weight:700;color:var(--green);font-variant-numeric:tabular-nums;
+  white-space:nowrap;}
+.sld input[type=range]{width:100%;margin:0;accent-color:var(--green2);}
+.sld .tick{display:flex;justify-content:space-between;font-size:11.4px;color:var(--dim);margin-top:1px;}
+.sld .tickp{position:relative;height:15px;font-size:11.4px;color:var(--dim);margin-top:1px;}
+.sld .tickp span{position:absolute;transform:translateX(-50%);white-space:nowrap;}
+.sld .tickp span:first-child{transform:none;}
+.sld .tickp span:last-child{transform:translateX(-100%);}
+.livebox{background:var(--skybg);border-left:4px solid var(--sky);padding:9px 12px;margin:10px 0 0;
+  border-radius:0 6px 6px 0;font-size:13.6px;line-height:1.85;}
+.livebox b{font-variant-numeric:tabular-nums;}
 input,select,textarea{font:inherit;font-size:14.9px;padding:6px 8px;border:1px solid var(--line);
 border-radius:5px;background:#fff;color:var(--ink);width:100%;}
 textarea{resize:vertical;}
@@ -257,7 +272,16 @@ border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-ri
       <button class="p" id="run">執行日照檢討</button>
       <button id="shadowOnly">只看某一時刻陰影</button>
     </div>
-    <div class="f" style="margin-top:8px"><label>單一時刻（拖動看陰影移動）</label><input id="tslider" type="range" min="0" max="100" value="50"></div>
+    <div class="sld">
+      <div class="lab"><span>日期（拖動看一年的變化）</span><b id="dayval">12/21</b></div>
+      <input id="dslider" type="range" min="1" max="366" value="355">
+      <div class="tickp"><span style="left:0">1/1</span><span style="left:21.9%">春分</span><span style="left:47.0%">夏至</span><span style="left:72.7%">秋分</span><span style="left:97.0%">冬至</span></div>
+    </div>
+    <div class="sld">
+      <div class="lab"><span>時刻（拖動看陰影移動）</span><b id="timeval">12:00</b></div>
+      <input id="tslider" type="range" min="180" max="1260" step="5" value="720">
+      <div class="tick"><span>03:00</span><span>09:00</span><span>15:00</span><span>21:00</span></div>
+    </div>
     <div id="sunnow" class="calc"></div>
     <div id="result"></div>
 
@@ -341,9 +365,20 @@ border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-ri
     <div id="wstat"></div>
 
     <h3>量體與風向的關係</h3>
-    <div class="grid2">
-      <div class="f"><label>風影區長度（倍建築高度）</label><input id="wwake" type="number" value="3" min="1" max="8" step="0.5"></div>
-      <div class="f"><label>上風處檢查距離(m)</label><input id="wup" type="number" value="150" min="50" max="400" step="10"></div>
+    <div class="sld">
+      <div class="lab"><span>風影區長度（倍建築高度）</span><b id="wakeval">3.0 倍</b></div>
+      <input id="wwake" type="range" min="1" max="8" step="0.5" value="3">
+      <div class="tick"><span>1</span><span>3</span><span>5</span><span>8</span></div>
+    </div>
+    <div class="sld">
+      <div class="lab"><span>上風處檢查距離</span><b id="wupval">150 m</b></div>
+      <input id="wup" type="range" min="50" max="400" step="10" value="150">
+      <div class="tick"><span>50</span><span>150</span><span>250</span><span>400</span></div>
+    </div>
+    <div class="sld">
+      <div class="lab"><span>圖面箭頭大小</span><b id="wscaleval">1.0 倍</b></div>
+      <input id="wscale" type="range" min="0.4" max="2" step="0.1" value="1">
+      <div class="tick"><span>0.4</span><span>1.0</span><span>2.0</span></div>
     </div>
     <div class="grid2">
       <div class="f"><label>圖面箭頭樣式</label>
@@ -441,7 +476,8 @@ var fmt=function(v,d){ if(v===null||v===undefined||!isFinite(v)) return '-';
 var ORIGIN={lon:121.5654, lat:25.0330}, KSC=Math.cos(25.0330*D2R), M0={x:0,y:0};
 function mercX(lon){ return R*lon*D2R; }
 function mercY(lat){ return R*Math.log(Math.tan(Math.PI/4+lat*D2R/2)); }
-function setOrigin(lon,lat){ ORIGIN={lon:lon,lat:lat}; KSC=Math.cos(lat*D2R); M0={x:mercX(lon),y:mercY(lat)}; }
+function setOrigin(lon,lat){ ORIGIN={lon:lon,lat:lat}; KSC=Math.cos(lat*D2R); M0={x:mercX(lon),y:mercY(lat)};
+  if(typeof SPCACHE!=='undefined') SPCACHE={};   /* 換基地，太陽軌跡的快取失效 */ }
 function toLocal(lon,lat){ return {x:(mercX(lon)-M0.x)*KSC, y:(mercY(lat)-M0.y)*KSC}; }
 function toLonLat(x,y){ var mx=x/KSC+M0.x, my=y/KSC+M0.y;
   return {lon:mx/R*R2D, lat:(2*Math.atan(Math.exp(my/R))-Math.PI/2)*R2D}; }
@@ -1251,20 +1287,6 @@ function currentSun(){
   var w=wsBase();
   return sunAt(w.base, ST.shadowT, ORIGIN.lat, ORIGIN.lon, $('tmode').value, 8);
 }
-$('tslider').oninput=function(){
-  var L=timeList(); if(!L.length) return;
-  var idx=Math.round((+this.value)/100*(L.length-1));
-  ST.shadowT=L[idx];
-  var sp=currentSun();
-  var hh=Math.floor(ST.shadowT), mm=Math.round((ST.shadowT-hh)*60);
-  $('sunnow').textContent='時刻 '+('0'+hh).slice(-2)+':'+('0'+mm).slice(-2)
-    +'（'+({lmt:'地方平均太陽時',true:'真太陽時',std:'標準時 UTC+8'}[$('tmode').value])+'）\n'
-    +'太陽高度角 '+fmt(sp.alt,2)+'°　方位角 '+fmt(sp.az,2)+'°（自正北順時針）\n'
-    +(sp.alt>0 ? '陰影長度倍率 = 1/tan(h) = '+fmt(1/Math.tan(sp.alt*D2R),2)+'（建築物高度 × 此值 = 陰影長度）'
-               : '太陽在地平線下，無陰影');
-  draw();
-};
-$('shadowOnly').onclick=function(){ $('tslider').oninput.call($('tslider')); };
 
 function buildRecvPolys(){
   if(ST.recv.length) return ST.recv.slice();
@@ -1566,21 +1588,33 @@ function spBase(mmdd){
   var y=new Date().getFullYear();
   return solarBase(new Date(y+'-'+mmdd+'T12:00:00'));
 }
+/* 一天的軌跡要掃 1440 個點，拖拉桿時每一幀都重算會卡，
+   所以用日期、時間基準與座標當鍵快取起來。 */
+var SPCACHE={};
+function spKey(k){
+  return k+'|'+$('tmode').value+'|'+ORIGIN.lat.toFixed(5)+','+ORIGIN.lon.toFixed(5);
+}
 /* 以 1 分為間隔掃出一天的日出到日落，回傳 [{t,alt,az}] */
-function spTrack(base){
+function spTrack(base, key){
+  var ck=key?('T'+spKey(key)):null;
+  if(ck && SPCACHE[ck]) return SPCACHE[ck];
   var out=[], tmode=$('tmode').value;
   for(var t=0;t<=24.0001;t+=1/60){
     var sp=sunAt(base, t, ORIGIN.lat, ORIGIN.lon, tmode, 8);
     if(sp.alt>0) out.push({t:t, alt:sp.alt, az:sp.az});
   }
+  if(ck) SPCACHE[ck]=out;
   return out;
 }
-function spHours(base){
+function spHours(base, key){
+  var ck=key?('H'+spKey(key)):null;
+  if(ck && SPCACHE[ck]) return SPCACHE[ck];
   var out=[], tmode=$('tmode').value;
   for(var h=0;h<=23;h++){
     var sp=sunAt(base, h, ORIGIN.lat, ORIGIN.lon, tmode, 8);
     if(sp.alt>2) out.push({h:h, alt:sp.alt, az:sp.az});
   }
+  if(ck) SPCACHE[ck]=out;
   return out;
 }
 /* 天球單位向量：東、北、天 */
@@ -1650,7 +1684,7 @@ function spDome(){
   /* 三條軌跡 */
   var tracks=spDateList();
   tracks.forEach(function(D){
-    var raw=spTrack(D.base);
+    var raw=spTrack(D.base, D.key);
     if(!raw.length) return;
     /* 依在相機的近側或遠側切成段，遠側降低不透明度當作遮擋提示 */
     var seg=[], cur=[], curFar=null;
@@ -1665,7 +1699,7 @@ function spDome(){
       g+='<path d="'+path(sg.pts,false)+'" fill="none" stroke="'+D.col+'" stroke-width="2.2" '
         +(sg.far?'opacity="0.3" ':'')+(D.dash?'stroke-dasharray="6,4" ':'')+'stroke-linecap="round"/>';
     });
-    spHours(D.base).forEach(function(o){
+    spHours(D.base, D.key).forEach(function(o){
       var q=pt(o.alt,o.az), far=depth(o.alt,o.az)<0;
       g+='<circle cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="3.2" fill="'+D.col
         +'" stroke="#fff" stroke-width="1"'+(far?' opacity="0.35"':'')+'/>';
@@ -1722,18 +1756,18 @@ function spPolar(){
   /* 時刻線：同一整點跨各日期相連 */
   var byHour={};
   tracks.forEach(function(D){
-    spHours(D.base).forEach(function(o){ (byHour[o.h]=byHour[o.h]||[]).push(pt(o.alt,o.az)); });
+    spHours(D.base, D.key).forEach(function(o){ (byHour[o.h]=byHour[o.h]||[]).push(pt(o.alt,o.az)); });
   });
   Object.keys(byHour).forEach(function(h){
     if(byHour[h].length<2) return;
     g+='<path d="'+path(byHour[h])+'" fill="none" stroke="#c8c2b6" stroke-width="0.9" stroke-dasharray="4,3"/>';
   });
   tracks.forEach(function(D){
-    var tr=spTrack(D.base).map(function(o){ return pt(o.alt,o.az); });
+    var tr=spTrack(D.base, D.key).map(function(o){ return pt(o.alt,o.az); });
     if(!tr.length) return;
     g+='<path d="'+path(tr)+'" fill="none" stroke="'+D.col+'" stroke-width="2.2" '
       +(D.dash?'stroke-dasharray="6,4" ':'')+'stroke-linecap="round"/>';
-    spHours(D.base).forEach(function(o){
+    spHours(D.base, D.key).forEach(function(o){
       var q=pt(o.alt,o.az);
       g+='<circle cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="2.8" fill="'+D.col+'"/>';
       if(o.h%3===0)
@@ -1753,12 +1787,13 @@ function spPolar(){
 
 /* 要畫哪幾天：三個節氣，若檢討日期不是其中之一再加一條虛線 */
 function spDateList(){
-  var out=SP_DATES.map(function(d){ return {name:d.name, col:d.col, base:spBase(d.mmdd), dash:false}; });
+  var out=SP_DATES.map(function(d){
+    return {name:d.name, col:d.col, base:spBase(d.mmdd), dash:false, key:d.mmdd}; });
   var v=$('wsdate').value;
   if(v){
     var mmdd=v.slice(5);
     if(['06-21','03-21','12-21','09-21'].indexOf(mmdd)<0)
-      out.push({name:'檢討日 '+v, col:'#5b4a8a', base:solarBase(new Date(v+'T12:00:00')), dash:true});
+      out.push({name:'檢討日 '+v, col:'#5b4a8a', base:solarBase(new Date(v+'T12:00:00')), dash:true, key:v});
   }
   return out;
 }
@@ -1781,7 +1816,7 @@ function drawSunPath(){
   /* 各日期的日出日落與正午高度角 */
   var rows=[['日期','日出','日落','時數','正午高度角']];
   tracks.forEach(function(D){
-    var tr=spTrack(D.base);
+    var tr=spTrack(D.base, D.key);
     if(!tr.length){ rows.push([D.name,'-','-','-','-']); return; }
     var rise=tr[0].t, set=tr[tr.length-1].t, hi=tr[0], i;
     for(i=1;i<tr.length;i++) if(tr[i].alt>hi.alt) hi=tr[i];
@@ -1808,7 +1843,7 @@ function hhmm(t){
   return (hh<10?'0':'')+hh+':'+(mm<10?'0':'')+mm;
 }
 $('spdraw').onclick=function(){ drawSunPath(); if(!SHOW.sun) $('tgSun').click(); };
-$('wsdate').addEventListener('change', function(){ if($('sppanel').innerHTML) drawSunPath(); draw(); });
+
 $('spview').onchange=function(){ if($('sppanel').innerHTML) drawSunPath(); };
 $('spcam').onchange=function(){ if($('sppanel').innerHTML) drawSunPath(); };
 
@@ -1859,7 +1894,7 @@ function drawSunPlan(){
   });
   /* 三條軌跡 */
   spDateList().forEach(function(D){
-    var tr=spTrack(D.base);
+    var tr=spTrack(D.base, D.key);
     if(!tr.length) return;
     ctx.beginPath();
     tr.forEach(function(o,i){ var q=P(o.alt,o.az);
@@ -1869,7 +1904,7 @@ function drawSunPlan(){
     ctx.strokeStyle='rgba(255,255,255,0.75)'; ctx.lineWidth=4.6; ctx.stroke();
     ctx.strokeStyle=D.col; ctx.lineWidth=2.4; ctx.stroke();
     ctx.setLineDash([]);
-    spHours(D.base).forEach(function(o){
+    spHours(D.base, D.key).forEach(function(o){
       var q=P(o.alt,o.az);
       ctx.beginPath(); ctx.arc(sx(q.x),sy(q.y),3.6,0,6.2832);
       ctx.fillStyle=D.col; ctx.fill(); ctx.strokeStyle='#fff'; ctx.lineWidth=1.2; ctx.stroke();
@@ -1953,8 +1988,9 @@ function drawWindArrows(){
     var fromAz=d.i*22.5, ux=Math.sin(fromAz*D2R), uy=Math.cos(fromAz*D2R);
     var ms=dirMeanSpeed(R,d.i);
     var col=WCOL[rank%WCOL.length];
-    var len=(sr*1.15)*(0.55+0.9*Math.min(ms/6,1));         /* 長度看風速 */
-    var wid=Math.max(2.4, 12*(d.p/maxP));                   /* 寬度看占比（螢幕像素） */
+    var sc=+$('wscale').value;
+    var len=(sr*1.15)*(0.55+0.9*Math.min(ms/6,1))*sc;       /* 長度看風速 */
+    var wid=Math.max(2.4, 12*(d.p/maxP))*sc;                /* 寬度看占比（螢幕像素） */
     /* 相鄰方位常同時入選，依排名把起點往外錯開，避免互相疊住 */
     var near=sr*(SHOW.sun?2.25:1.3)+rank*sr*0.16;
     function S(t){ return [sx(c.x+ux*t), sy(c.y+uy*t)]; }
@@ -2000,7 +2036,7 @@ function windLegend(rows, title){
 }
 /* 風花疊在圖面上 */
 function drawRosePlan(R,c,sr){
-  var R0=sr*1.9, maxP=Math.max.apply(null,R.totPct)||1;
+  var R0=sr*1.9*(+$('wscale').value), maxP=Math.max.apply(null,R.totPct)||1;
   var SPDC=['rgba(214,230,244,.85)','rgba(147,192,221,.85)','rgba(74,144,192,.85)',
             'rgba(31,98,145,.9)','rgba(13,43,62,.9)'];
   for(var k=0;k<16;k++){
@@ -2354,7 +2390,85 @@ $('wfetch').onclick=fetchWind;
 $('warrst').onchange=draw; $('warrn').onchange=draw;
 $('wrun').onclick=windAnalysis;
 $('wseason').onchange=function(){ drawRose(); windStat(); if(ST.windRun) windAnalysis(); else draw(); };
-$('wwake').oninput=function(){ if(ST.windRun){ ST.windRun.wakeLen=(+this.value)*ST.windRun.H; renderWindOut(); draw(); } };
+
+
+/* ========================================================================
+   即時控制：左側拉桿拖到哪，右側圖面就畫到哪
+   重畫用 requestAnimationFrame 節流，拖動時不會卡。
+   ======================================================================== */
+var LIVE={raf:0};
+function liveDraw(){
+  if(LIVE.raf) return;
+  LIVE.raf=requestAnimationFrame(function(){
+    LIVE.raf=0;
+    draw();
+    if($('sppanel').innerHTML) drawSunPath();
+  });
+}
+/* 日數與日期互轉 */
+function doyToDate(n){
+  var y=new Date().getFullYear();
+  var d=new Date(y,0,1); d.setDate(n);
+  return d;
+}
+function dateToDoy(d){
+  var y=d.getFullYear();
+  return Math.round((d-new Date(y,0,1))/86400000)+1;
+}
+function pad2(n){ return (n<10?'0':'')+n; }
+function isoOf(d){ return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
+
+var SOLAR_TERMS={'03-21':'春分','06-21':'夏至','09-23':'秋分','12-21':'冬至'};
+
+/* 把目前的日期與時刻推到所有相關顯示 */
+function syncLive(redraw){
+  var d=doyToDate(+$('dslider').value), iso=isoOf(d);
+  var mmdd=iso.slice(5);
+  $('wsdate').value=iso;
+  $('dayval').textContent=mmdd.replace('-','/')+(SOLAR_TERMS[mmdd]?'　'+SOLAR_TERMS[mmdd]:'');
+
+  var mins=+$('tslider').value, hh=Math.floor(mins/60), mm=mins%60;
+  ST.shadowT=mins/60;
+  $('timeval').textContent=pad2(hh)+':'+pad2(mm);
+
+  var sp=currentSun();
+  var tn={lmt:'地方平均太陽時',true:'真太陽時',std:'標準時 UTC+8'}[$('tmode').value];
+  $('sunnow').className='livebox';
+  $('sunnow').innerHTML=
+     '<b>'+iso+'　'+pad2(hh)+':'+pad2(mm)+'</b>（'+tn+'）<br>'
+    +'高度角 <b>'+fmt(sp.alt,2)+'°</b>　方位角 <b>'+fmt(sp.az,2)+'°</b><br>'
+    +(sp.alt>0.5
+      ? '陰影長度 = 建築物高度 × <b>'+fmt(1/Math.tan(sp.alt*D2R),2)+'</b>'
+      : '太陽在地平線下，無陰影');
+  if(redraw!==false) liveDraw();
+}
+
+$('tslider').oninput=function(){ syncLive(); };
+$('dslider').oninput=function(){ syncLive(); };
+$('dslider').onchange=function(){ invalidate('檢討日期已變更為 '+$('wsdate').value); };
+$('wsdate').addEventListener('change', function(){
+  if(!this.value) return;
+  $('dslider').value=dateToDoy(new Date(this.value+'T12:00:00'));
+  syncLive();
+  invalidate('檢討日期已變更為 '+this.value);
+});
+$('tmode').addEventListener('change', function(){ SPCACHE={}; syncLive(); });
+$('shadowOnly').onclick=function(){ syncLive(); };
+
+/* 風向的三支拉桿 */
+function syncWind(){
+  var H=ST.mass.length?massH():0;
+  var k=+$('wwake').value;
+  $('wakeval').textContent=fmt(k,1)+' 倍'+(H>0?'　= '+fmt(k*H,0)+' m':'');
+  $('wupval').textContent=$('wup').value+' m';
+  $('wscaleval').textContent=fmt(+$('wscale').value,1)+' 倍';
+  if(ST.windRun){ ST.windRun.wakeLen=k*ST.windRun.H; renderWindOut(); }
+  liveDraw();
+}
+$('wwake').oninput=syncWind;
+$('wup').oninput=function(){ $('wupval').textContent=this.value+' m'; };
+$('wup').onchange=function(){ if(ST.windRun) windAnalysis(); };
+$('wscale').oninput=syncWind;
 
 /* ========================================================================
    10. 匯出
@@ -2525,7 +2639,7 @@ $('wsdate').value=new Date().getFullYear()+'-12-21';
 setOrigin(121.5654,25.0330);
 siteStat(); bstat(); renderList(); drawBar();
 window.__solar={ST:ST, VIEW:VIEW, toLocal:toLocal, draw:draw, computeNorth:computeNorth, siteStat:siteStat};
-setTimeout(function(){ resize(); $('tslider').oninput.call($('tslider')); },60);
+setTimeout(function(){ resize(); syncLive(); syncWind(); },60);
 /* 測試與疑難排解用的掛鉤。學生不會用到，但可以在瀏覽器主控台檢查狀態。 */
 try{ window.__arch={ ST:ST, VIEW:VIEW, SHOW:SHOW, draw:draw, handoff:handoff, mdReport:mdReport,
   renderWind:renderWind, drawRose:drawRose, windStat:windStat, windAnalysis:windAnalysis,
