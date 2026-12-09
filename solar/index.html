@@ -175,6 +175,7 @@ border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-ri
           <option value="nURBAN1">非都市土地使用分區圖</option>
           <option value="nURBAN2">非都市土地使用地類別圖</option>
           <option value="LANDSECT">地段外圍圖（段籍圖）</option>
+          <option value="TPUZONE">都市計畫使用分區（僅臺北市）</option>
         </select></div>
       <div class="f"><label>套疊透明度</label><input id="ovlop" type="range" min="0" max="100" value="55"></div>
     </div>
@@ -348,8 +349,15 @@ border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-ri
     <div class="calc" id="farout"></div>
     <div class="info">
       <b>分區資料的界線</b>
-      內建表格只有臺北市土地使用分區管制自治條例（114年7月9日修正）明定的分區，實際管制仍以各該都市計畫書、都市計畫說明書及分區管制規定為準。全國都市計畫使用分區目前有 419 處都市計畫區、8463 種分區，沒有可直接嵌入的開放圖磚服務，請到
-      <a href="https://luz.tcd.gov.tw/web" target="_blank" rel="noopener">全國土地使用分區查詢系統</a>
+      內建表格只有臺北市土地使用分區管制自治條例（114年7月9日修正）明定的分區，實際管制仍以各該都市計畫書、都市計畫說明書及分區管制規定為準。<br>
+      <b>圖面可以套疊分區圖的範圍：</b>臺北市已可直接套疊，資料來源為
+      <a href="https://www.historygis.udd.gov.taipei/" target="_blank" rel="noopener">臺北市政府都市發展局歷史圖資圖磚服務</a>，
+      在上方「套疊圖層」選「都市計畫使用分區（僅臺北市）」即可。
+      其餘縣市的都市計畫分區屬地方自治事項，城鄉發展分署僅獲授權提供線上查詢，
+      本院已向內政部國土管理署城鄉發展分署申請全國都市計畫土地使用分區 WMS 服務，
+      核准後會一併納入，屆時全國都可直接套疊。<br>
+      在那之前，其餘縣市請到
+      <a href="https://luz.nlma.gov.tw/web/" target="_blank" rel="noopener">全國土地使用分區資料查詢系統</a>
       查得分區後填回本表。非都市土地可直接用上方的套疊圖層檢視。
     </div>
   </div>
@@ -625,7 +633,24 @@ function wy(py){ return VIEW.cy-(py-H/2)/VIEW.s; }
 
 /* ---- 圖磚 ---- */
 var tileCache={}, tilePending=0, redrawTimer=null;
-function tileURL(layer,z,x,y){ return 'https://wmts.nlsc.gov.tw/wmts/'+layer+'/default/GoogleMapsCompatible/'+z+'/'+y+'/'+x; }
+/* 非 NLSC 的圖磚來源另外登錄。臺北市都發局的歷史圖資圖磚服務同樣是
+   EPSG:3857 GoogleMapsCompatible，免 token，且允許跨來源讀取，
+   所以匯出 PNG 與錄影都不受影響。 */
+var TILESRC={
+  TPUZONE:{
+    minz:12, maxz:20,
+    url:function(z,x,y){
+      return 'https://www.historygis.udd.gov.taipei/arcgis/rest/services/Urban/UrbanPlan'
+        +'/MapServer/WMTS/tile/1.0.0/Urban_UrbanPlan/default/GoogleMapsCompatible/'
+        +z+'/'+y+'/'+x+'.png';
+    }
+  }
+};
+function tileURL(layer,z,x,y){
+  var s=TILESRC[layer];
+  if(s) return s.url(z,x,y);
+  return 'https://wmts.nlsc.gov.tw/wmts/'+layer+'/default/GoogleMapsCompatible/'+z+'/'+y+'/'+x;
+}
 function getTile(layer,z,x,y){
   var k=layer+'/'+z+'/'+x+'/'+y;
   if(tileCache[k]!==undefined) return tileCache[k];
@@ -640,7 +665,8 @@ function drawTileLayer(layer,alpha){
   if(!layer||layer==='none') return;
   var mercPerPx=(1/VIEW.s)/KSC;
   var z=Math.round(Math.log2(2*WORLD/(256*mercPerPx)));
-  z=Math.max(11,Math.min(19,z));
+  var src=TILESRC[layer];
+  z=Math.max(src?src.minz:11, Math.min(src?src.maxz:19, z));
   var span=2*WORLD/Math.pow(2,z);
   var x0w=wx(0), x1w=wx(W), y0w=wy(H), y1w=wy(0);
   var mx0=x0w/KSC+M0.x, mx1=x1w/KSC+M0.x, my0=y0w/KSC+M0.y, my1=y1w/KSC+M0.y;
