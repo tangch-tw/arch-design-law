@@ -2766,6 +2766,8 @@ function recordAnim(mode){
     REC.on=false; REC.label='';
     el.value=keep; $('wsdate').value=keepDate; syncLive();
     $('recDay').disabled=false; $('recYear').disabled=false;
+    if(REC.abort){ recMsg('<b>錄影中斷</b>'+REC.abort+'請把這個分頁保持在前景，再試一次。','note');
+      REC.abort=null; return; }
     if(!chunks.length){ recMsg('<b>沒有錄到畫面</b>請再試一次。','note'); return; }
     var blob=new Blob(chunks,{type:mime.split(';')[0]});
     var url=URL.createObjectURL(blob);
@@ -2784,12 +2786,33 @@ function recordAnim(mode){
 
   REC.on=true;
   $('recDay').disabled=true; $('recYear').disabled=true;
+
+  /* 收尾只能做一次。畫格迴圈若中途出錯，或分頁被切到背景讓 rAF 停擺，
+     沒有這個保險按鈕會一直停用、錄影器也不會關。 */
+  var ended=false;
+  function finish(why){
+    if(ended) return; ended=true;
+    clearTimeout(REC.guard);
+    document.removeEventListener('visibilitychange', onHide);
+    if(why) REC.abort=why;
+    try{ rec.stop(); }catch(e){
+      REC.on=false; REC.label='';
+      $('recDay').disabled=false; $('recYear').disabled=false;
+      recMsg('<b>錄影中斷</b>'+(why||'')+'請再試一次。','note');
+    }
+  }
+  function onHide(){ if(document.hidden) finish('錄影過程中分頁被切到背景，瀏覽器會暫停畫面更新。'); }
+  document.addEventListener('visibilitychange', onHide);
+  REC.abort=null;
+  REC.guard=setTimeout(function(){ finish('錄影超過預期時間。'); }, sec*1000+8000);
+
   rec.start();
   /* 依實際經過的時間推進，不是依畫格數。
      rAF 的頻率跟著螢幕走（60、120 甚至更高），用畫格數算會讓影片長度
      變成設定值的一半或更短。 */
   var t0=performance.now(), i=0;
   function frame(now){
+   try{
     var u=Math.min(1, (now-t0)/(sec*1000));
     if(mode==='day'){
       var mins=v0+u*(v1-v0);
@@ -2809,8 +2832,9 @@ function recordAnim(mode){
     if(i % 20 === 0)
       recMsg('<b>錄影中</b>'+Math.round(u*100)+'%　錄完會自動下載，這段時間請不要切換分頁。');
     i++;
-    if(u<1) requestAnimationFrame(frame);
-    else setTimeout(function(){ try{ rec.stop(); }catch(e){} }, 160);
+    if(u<1 && !ended) requestAnimationFrame(frame);
+    else if(!ended) setTimeout(function(){ finish(null); }, 160);
+   }catch(err){ finish('繪製畫面時發生錯誤。'); }
   }
   requestAnimationFrame(frame);
 }
@@ -2990,7 +3014,8 @@ setTimeout(function(){ resize(); syncLive(); syncWind(); },60);
 /* 測試與疑難排解用的掛鉤。學生不會用到，但可以在瀏覽器主控台檢查狀態。 */
 try{ window.__arch={ ST:ST, VIEW:VIEW, SHOW:SHOW, draw:draw, handoff:handoff, mdReport:mdReport,
   renderWind:renderWind, drawRose:drawRose, windStat:windStat, windAnalysis:windAnalysis,
-  SEASONS:SEASONS, DIR16:DIR16, buildRose:buildRose, drawSunPath:drawSunPath, setState:function(k,v){ ST[k]=v; } }; }catch(e){}
+  SEASONS:SEASONS, DIR16:DIR16, buildRose:buildRose, drawSunPath:drawSunPath,
+  syncLive:syncLive, spTrack:spTrack, recordAnim:recordAnim, setState:function(k,v){ ST[k]=v; } }; }catch(e){}
 })();
 </script>
 </body>
