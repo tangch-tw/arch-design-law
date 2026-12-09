@@ -2334,7 +2334,7 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-si
   META.forEach(function(k){ var el=document.getElementById(k); if(!el) return; el.value=data['_'+k]||'';
     el.addEventListener('input',function(){ data['_'+k]=el.value; save(); }); });
 
-  /* 從「冬至有效日照檢討與容積試算工具」帶入基地資料 */
+  /* 從「冬至有效日照、風向與容積試算工具」帶入基地資料 */
   (function(){
     var h=null;
     try{ h=JSON.parse(localStorage.getItem('archTool.handoff.v1')||'null'); }catch(e){}
@@ -2351,7 +2351,7 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-si
     var bar=document.createElement('div');
     bar.className='note';
     bar.innerHTML='<b>偵測到日照與容積試算工具的資料</b>'
-      +'這台裝置上有「冬至有效日照檢討與容積試算工具」匯出的基地資料（'
+      +'這台裝置上有「冬至有效日照、風向與容積試算工具」匯出的基地資料（'
       +(map.szone||'基地資料')+'）。'
       +'<div style="margin-top:7px"><button type="button" id="hoApply">帶入基本資料</button> '
       +'<button type="button" id="hoSkip">不要帶入</button></div>';

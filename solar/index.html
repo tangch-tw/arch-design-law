@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1f4d3d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>冬至有效日照檢討與容積試算工具｜建築設計課</title>
+<title>冬至有效日照、風向與容積試算工具｜建築設計課</title>
 <style>
 :root{--bg:#f7f5f0;--card:#ffffff;--ink:#272521;--dim:#6b655c;--line:#e0dbd1;
 --green:#1f4d3d;--green2:#2c6b55;--amber:#8a6000;--amberbg:#fdf6e3;
@@ -138,7 +138,7 @@ border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-ri
 </head>
 <body>
 <header><div class="inner">
-  <h1>冬至有效日照檢討與容積試算工具</h1>
+  <h1>冬至有效日照、風向與容積試算工具</h1>
   <p class="sub">建築設計課　基地環境分析與法規檢討　｜　建築技術規則建築設計施工編第39條之1　臺北市建築物有效日照檢討辦法第4條</p>
   <div class="org">中國科技大學　規劃與設計學院　建築系　｜　法規查證基準日 2026-12-07　｜
     <a href="../">回法規導航</a>　<a href="../urban-design/">都市設計審議檢核</a>　<a href="../check/">社會住宅法規檢核</a>　<a href="https://tangch-tw.github.io/arch-ai-hub/">AI 教學工具入口</a></div>
@@ -444,7 +444,7 @@ border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-ri
       <select id="boardMode">
         <option value="hours" selected>同一天的六個時刻（08:00 至 16:00）</option>
         <option value="season">四季同一時刻（春分、夏至、秋分、冬至）</option>
-        <option value="urban">都市基地分析四格（分區／可及性／氣候／景觀生態）</option>
+        <option value="urban">都市基地分析六格（現況／分區／可及性／日照／風環境／景觀）</option>
       </select></div>
     <div class="btnrow">
       <button class="p" id="expMd">匯出檢討紀錄（Markdown）</button>
@@ -2814,25 +2814,26 @@ function boardFrames(){
 /* ---- 都市基地分析四格 ----
    同一個視角，四格各開不同圖層。每一格的圖例畫在格子裡，
    讀圖的人不必回頭找說明。 */
-var URBAN4=[
-  {key:'zone',  t:'01　土地使用分區'},
-  {key:'acc',   t:'02　可及性'},
-  {key:'clim',  t:'03　氣候'},
-  {key:'eco',   t:'04　景觀生態'}
+var URBAN6=[
+  {key:'base',  t:'01　基地與周邊現況'},
+  {key:'zone',  t:'02　土地使用分區'},
+  {key:'acc',   t:'03　可及性'},
+  {key:'clim',  t:'04　氣候（日照）'},
+  {key:'wind',  t:'05　風環境'},
+  {key:'eco',   t:'06　景觀生態'}
 ];
 function applyUrbanLayer(key){
   var S=SHOW;
   S.bld=true; S.shd=false; S.grid=false; S.north=true;
   S.wind=false; S.sun=false; S.warr=false; S.multi=false;
   S.road=false; S.green=false;
-  S.nolabel=true;   /* 四格板縮得小，樓層標註會糊成一片 */
-  var ovl=$('ovl').value;
-  if(key==='zone'){ $('ovl').value='TPUZONE'; }
-  else { $('ovl').value='none'; }
+  S.nolabel=true;   /* 格子縮得小，樓層標註會糊成一片 */
+  $('ovl').value = (key==='zone') ? 'TPUZONE' : 'none';
+  if(key==='base'){ S.grid=true; S.nolabel=false; }
   if(key==='acc'){ S.road=true; }
-  if(key==='clim'){ S.shd=true; S.sun=true; S.warr=!!ST.wind; }
+  if(key==='clim'){ S.shd=true; S.sun=true; }
+  if(key==='wind'){ S.wind=!!ST.wind; S.warr=!!ST.wind; }
   if(key==='eco'){ S.green=true; }
-  return ovl;
 }
 function boardLegend(o, x, y, w, rows, title, fs){
   if(!rows.length) return;
@@ -2852,6 +2853,10 @@ function boardLegend(o, x, y, w, rows, title, fs){
   });
 }
 function urbanLegendRows(key){
+  if(key==='base')
+    return [{c:'rgba(255,255,255,0.65)', t:'周邊現況建物'},
+            {c:'rgba(253,246,227,0.75)', t:'高度未標註者'},
+            {t:'標註為樓層數／高度'}];
   if(key==='zone')
     return ST.inTaipei===false
       ? [{t:'本基地不在臺北市'},{t:'全國 WMS 申請中'},{t:'請至官方查詢系統查得'}]
@@ -2860,15 +2865,21 @@ function urbanLegendRows(key){
     return ST.roads.length
       ? ROADSTYLE.slice(1).map(function(s){ return {c:s.c, t:s.n}; })
       : [{t:'尚未載入道路資料'}];
-  if(key==='clim'){
-    var r=[{c:'rgba(138,96,0,0.6)', t:'擬建量體陰影'},{c:'#c0392b', t:'夏至軌跡'},
-           {c:'#b9770e', t:'春秋分軌跡'},{c:'#1f6291', t:'冬至軌跡'}];
-    if(ST.wind) r.push({c:'#17788c', t:'盛行風向'});
-    return r;
-  }
+  if(key==='clim')
+    return [{c:'rgba(138,96,0,0.6)', t:'擬建量體陰影'},{c:'#c0392b', t:'夏至軌跡'},
+            {c:'#b9770e', t:'春秋分軌跡'},{c:'#1f6291', t:'冬至軌跡'}];
+  if(key==='wind')
+    return ST.wind
+      ? [{c:'#17788c', t:'盛行風向箭頭'},{t:'風花圖為'+WSEASON_LABEL()},
+         {t:'僅為風氣候分析，非風場模擬'}]
+      : [{t:'尚未擷取風資料'},{t:'請先在第六節按「擷取風資料」'}];
   return (ST.green.length||ST.water.length)
     ? [{c:'rgb(93,176,86)', t:'公園綠地'},{c:'rgb(56,152,222)', t:'水域'}]
     : [{t:'尚未載入公園水域資料'}];
+}
+function WSEASON_LABEL(){
+  var v=$('wseason')?$('wseason').value:'year';
+  return v==='summer'?'夏季':(v==='winter'?'冬季':'全年');
 }
 function exportUrbanBoard(){
   animStop();
@@ -2877,8 +2888,9 @@ function exportUrbanBoard(){
   var capF=Math.round(th*0.042), cap=Math.round(capF*1.6);
   var ttlF=Math.round(tw*0.036), ttlH=Math.round(ttlF*1.8);
   var out=document.createElement('canvas');
-  out.width=2*tw+3*pad;
-  out.height=2*(th+cap)+3*pad+ttlH;
+  var COLS=2, ROWS=3;                /* 直式，配合 A1 展板 */
+  out.width=COLS*tw+(COLS+1)*pad;
+  out.height=ROWS*(th+cap)+(ROWS+1)*pad+ttlH;
   var o=out.getContext('2d');
   o.fillStyle='#ffffff'; o.fillRect(0,0,out.width,out.height);
 
@@ -2887,10 +2899,10 @@ function exportUrbanBoard(){
   /* 臺北市分區圖磚只涵蓋北市，先判斷基地在不在範圍內 */
   ST.inTaipei = (ORIGIN.lat>24.95 && ORIGIN.lat<25.22 && ORIGIN.lon>121.45 && ORIGIN.lon<121.68);
 
-  URBAN4.forEach(function(f,i){
+  URBAN6.forEach(function(f,i){
     applyUrbanLayer(f.key);
     draw();
-    var c=i%2, r=Math.floor(i/2);
+    var c=i%COLS, r=Math.floor(i/COLS);
     var x=pad+c*(tw+pad), y=ttlH+pad+r*(th+cap+pad);
     o.drawImage(cv, x, y, tw, th);
     o.strokeStyle='#d8d4cb'; o.lineWidth=2; o.strokeRect(x,y,tw,th);
@@ -2916,10 +2928,11 @@ function exportUrbanBoard(){
   try{
     var url=out.toDataURL('image/png');
     var a=document.createElement('a');
-    a.href=url; a.download='都市基地分析四格_'+($('sid').value||'')+'.png'; a.click();
-    expMsg('<b>已匯出都市基地分析四格</b>檔案在瀏覽器的下載資料夾。'
+    a.href=url; a.download='都市基地分析六格_'+($('sid').value||'')+'.png'; a.click();
+    expMsg('<b>已匯出都市基地分析六格</b>檔案在瀏覽器的下載資料夾。'
       +(ST.inTaipei?'':'　基地不在臺北市，分區那一格沒有圖資，請見格內說明。')
-      +(ST.roads.length?'':'　尚未載入道路資料，可及性那一格是空的，請先按「載入道路與公園水域」。'));
+      +(ST.roads.length?'':'　尚未載入道路資料，可及性那一格是空的，請先按「載入道路與公園水域」。')
+      +(ST.wind?'':'　尚未擷取風資料，風環境那一格是空的，請先在第六節按「擷取風資料」。'));
   }catch(e){
     expMsg('<b>圖磚來源不允許匯出圖檔</b>請改用「列印／存成 PDF」。','note');
   }
