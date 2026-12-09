@@ -182,9 +182,11 @@ border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-ri
     <div class="btnrow">
       <button class="p" id="go">定位並載入周邊建物</button>
       <button id="locate">用我的位置</button>
+      <button id="goCtx">載入道路與公園水域</button>
     </div>
     <small class="hint">座標可從 Google 地圖按右鍵複製後貼上，格式 25.0330, 121.5654 皆可直接貼到緯度欄。</small>
     <div id="restoremsg" style="display:none"></div>
+    <div id="ctxmsg" style="display:none"></div>
     <div id="loadmsg" class="info" style="display:none"></div>
   </div>
 
@@ -440,6 +442,7 @@ border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-ri
       <select id="boardMode">
         <option value="hours" selected>同一天的六個時刻（08:00 至 16:00）</option>
         <option value="season">四季同一時刻（春分、夏至、秋分、冬至）</option>
+        <option value="urban">都市基地分析四格（分區／可及性／氣候／景觀生態）</option>
       </select></div>
     <div class="btnrow">
       <button class="p" id="expMd">匯出檢討紀錄（Markdown）</button>
@@ -471,6 +474,8 @@ border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-ri
     <button id="tgSun">太陽軌跡</button>
     <button id="tgWarr" class="on">風向箭頭</button>
     <button id="tgMulti">多時段疊圖</button>
+    <button id="tgRoad">道路分級</button>
+    <button id="tgGreen">公園水域</button>
   </div>
   <div class="drawbar" id="drawbar">
     <b id="drawlbl"></b>
@@ -602,11 +607,13 @@ var ST={
   tmp:[],
   rectA:null, rectB:null,
   lastRun:null,
+  roads:[], green:[], water:[],
   wind:null,         /* {grid, years, seasons:{year,summer,winter}} */
   windRun:null       /* 量體與風向的分析結果 */
 };
 var VIEW={cx:0, cy:0, s:1.6};
-var SHOW={bld:true, shd:true, grid:true, north:true, wind:true, sun:false, warr:true, multi:false};
+var SHOW={bld:true, shd:true, grid:true, north:true, wind:true, sun:false, warr:true, multi:false,
+          road:false, green:false};
 var overrides={}, SAVED={};
 try{ SAVED=JSON.parse(localStorage.getItem(KEY)||'{}'); overrides=SAVED.overrides||{}; }catch(e){}
 function persist(){
@@ -695,6 +702,8 @@ function draw(){
   drawTileLayer($('base').value,1);
   var ov=$('ovl').value; if(ov!=='none') drawTileLayer(ov, (+$('ovlop').value)/100);
 
+  if(SHOW.green) drawGreenWater();
+  if(SHOW.road) drawRoads();
   /* 現況建物陰影 + 量體陰影。開多時段疊圖時改畫整組時刻 */
   if(SHOW.shd && SHOW.multi){
     drawMultiShadow();
@@ -928,7 +937,7 @@ $('fit').onclick=function(){
   fitTo(pts);
 };
 function tg(id,key){ $(id).onclick=function(){ SHOW[key]=!SHOW[key]; this.classList.toggle('on',SHOW[key]); draw(); }; }
-tg('tgBld','bld'); tg('tgShd','shd'); tg('tgGrid','grid'); tg('tgNorth','north'); tg('tgWind','wind'); tg('tgSun','sun'); tg('tgWarr','warr'); tg('tgMulti','multi');
+tg('tgBld','bld'); tg('tgShd','shd'); tg('tgGrid','grid'); tg('tgNorth','north'); tg('tgWind','wind'); tg('tgSun','sun'); tg('tgWarr','warr'); tg('tgMulti','multi'); tg('tgRoad','road'); tg('tgGreen','green');
 ['base','ovl','ovlop'].forEach(function(id){ $(id).onchange=draw; $(id).oninput=draw; });
 
 function pickBuilding(x,y){
@@ -1629,6 +1638,140 @@ $('calcFAR').onclick=function(){
   if(old!==Math.ceil(floors)) invalidate('容積試算把地上層數由 '+old+' 層改為 '+Math.ceil(floors)+' 層');
   draw();
 };
+
+/* ========================================================================
+   都市紋理：道路分級與公園水域
+   和建物走同一條 Overpass 端點鏈。分開按鈕載入，這兩類資料量大，
+   不要拖慢核心的建物載入，Overpass 掛掉時也不會連帶卡住日照檢討。
+   ======================================================================== */
+var ROADCLS={
+  motorway:1, trunk:1, primary:1, motorway_link:1, trunk_link:1, primary_link:1,
+  secondary:2, tertiary:2, secondary_link:2, tertiary_link:2,
+  residential:3, unclassified:3, living_street:3
+};
+var ROADSTYLE=[null,
+  {c:'#b03a2e', w:5.2, n:'主要道路'},
+  {c:'#ca6f1e', w:3.4, n:'次要道路'},
+  {c:'#8a857c', w:1.8, n:'地區道路'}];
+
+function ctxMsg(html, cls){
+  var m=$('ctxmsg'); m.style.display=html?'block':'none';
+  m.className=cls||'info'; m.innerHTML=html;
+}
+function loadContext(lat,lon,rad){
+  var r=Math.min(rad, 600);
+  var q='[out:json][timeout:60];('
+    +'way["highway"~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|living_street)(_link)?$"](around:'+r+','+lat+','+lon+');'
+    +'way["leisure"~"^(park|garden)$"](around:'+r+','+lat+','+lon+');'
+    +'way["landuse"~"^(grass|forest|recreation_ground|cemetery)$"](around:'+r+','+lat+','+lon+');'
+    +'way["natural"~"^(water|wood|scrub)$"](around:'+r+','+lat+','+lon+');'
+    +'way["waterway"="riverbank"](around:'+r+','+lat+','+lon+');'
+    +'relation["natural"="water"]["type"="multipolygon"](around:'+r+','+lat+','+lon+');'
+    +'relation["leisure"="park"]["type"="multipolygon"](around:'+r+','+lat+','+lon+');'
+    +');out body geom;';
+  var body='data='+encodeURIComponent(q), i=0;
+
+  function ingestCtx(els){
+    ST.roads=[]; ST.green=[]; ST.water=[];
+    function line(geom){
+      if(!geom||geom.length<2) return null;
+      var p=[]; for(var k=0;k<geom.length;k++) p.push(toLocal(geom[k].lon, geom[k].lat));
+      return p;
+    }
+    function area(geom){
+      var p=line(geom); if(!p||p.length<3) return null;
+      if(Math.abs(p[0].x-p[p.length-1].x)<1e-6 && Math.abs(p[0].y-p[p.length-1].y)<1e-6) p.pop();
+      return p.length>=3 ? p : null;
+    }
+    function classify(t, geom){
+      if(!t) return;
+      if(t.highway){
+        var c=ROADCLS[t.highway]; if(!c) return;
+        var p=line(geom); if(p) ST.roads.push({p:p, cls:c, name:t.name||''});
+        return;
+      }
+      var p2=area(geom); if(!p2) return;
+      if(t.natural==='water' || t.waterway==='riverbank' || t.landuse==='reservoir')
+        ST.water.push({p:p2, name:t.name||''});
+      else
+        ST.green.push({p:p2, name:t.name||''});
+    }
+    els.forEach(function(e){
+      if(e.type==='way') classify(e.tags, e.geometry);
+      else if(e.type==='relation' && e.members)
+        e.members.forEach(function(mb){ if(mb.role==='outer' && mb.geometry) classify(e.tags, mb.geometry); });
+    });
+  }
+  function done(src){
+    var n1=ST.roads.filter(function(x){return x.cls===1;}).length;
+    var n2=ST.roads.filter(function(x){return x.cls===2;}).length;
+    var n3=ST.roads.length-n1-n2;
+    ctxMsg('<b>已載入都市紋理</b>道路 '+ST.roads.length+' 段（主要 '+n1+'、次要 '+n2+'、地區 '+n3
+      +'）、公園綠地 '+ST.green.length+' 處、水域 '+ST.water.length+' 處。資料來源 '+src
+      +'（OpenStreetMap，ODbL 授權）。'
+      +(ST.roads.length?'':'　這一帶 OSM 沒有道路資料，可及性那一格會是空的。'),'ok');
+    if(!SHOW.road) $('tgRoad').click();
+    if(!SHOW.green) $('tgGreen').click();
+    draw();
+  }
+  function tryNext(){
+    if(i>=OVERPASS.length){
+      ctxMsg('<b>取不到道路與公園水域</b>Overpass 服務目前都沒有回應。'
+        +'這一項不影響日照、風環境與容積試算，可以稍後再按一次。','note');
+      return;
+    }
+    var ep=OVERPASS[i++];
+    ctxMsg('<span class="spin"></span>正在向 '+ep.split('/')[2]+' 擷取道路與公園水域…');
+    fetchT(ep, body, 40000).then(function(txt){
+      if(!txt || txt.trim().charAt(0)!=='{') throw new Error('bad');
+      var j=JSON.parse(txt);
+      if(!j.elements) throw new Error('empty');
+      ingestCtx(j.elements);
+      done(ep.split('/')[2]);
+    }).catch(function(){ tryNext(); });
+  }
+  tryNext();
+}
+$('goCtx').onclick=function(){
+  var lat=parseFloat($('lat').value), lon=parseFloat($('lon').value);
+  if(!isFinite(lat)||!isFinite(lon)){ ctxMsg('<b>請先填入座標並定位</b>','note'); return; }
+  loadContext(lat, lon, +$('radius').value);
+};
+
+/* ---- 繪製 ---- */
+function drawRoads(){
+  if(!ST.roads.length) return;
+  for(var c=3;c>=1;c--){
+    var st=ROADSTYLE[c];
+    ctx.beginPath();
+    ST.roads.forEach(function(r){
+      if(r.cls!==c) return;
+      for(var k=0;k<r.p.length;k++){
+        var X=sx(r.p[k].x), Y=sy(r.p[k].y);
+        if(k===0) ctx.moveTo(X,Y); else ctx.lineTo(X,Y);
+      }
+    });
+    ctx.strokeStyle='rgba(255,255,255,0.75)'; ctx.lineWidth=st.w+2.4;
+    ctx.lineCap='round'; ctx.lineJoin='round'; ctx.stroke();
+    ctx.strokeStyle=st.c; ctx.lineWidth=st.w; ctx.stroke();
+  }
+}
+function fillAreas(list, style){
+  if(!list.length) return;
+  ctx.beginPath();
+  list.forEach(function(g){
+    for(var k=0;k<g.p.length;k++){
+      var X=sx(g.p[k].x), Y=sy(g.p[k].y);
+      if(k===0) ctx.moveTo(X,Y); else ctx.lineTo(X,Y);
+    }
+    ctx.closePath();
+  });
+  ctx.fillStyle=style; ctx.fill('evenodd');
+}
+function drawGreenWater(){
+  fillAreas(ST.green, 'rgba(76,140,74,0.42)');
+  fillAreas(ST.water, 'rgba(41,128,185,0.45)');
+}
 
 /* ========================================================================
    8.5 太陽軌跡圖
@@ -2637,6 +2780,119 @@ function boardFrames(){
     return {date:iso, t:h, cap:(h<10?'0':'')+h+':00'};
   });
 }
+/* ---- 都市基地分析四格 ----
+   同一個視角，四格各開不同圖層。每一格的圖例畫在格子裡，
+   讀圖的人不必回頭找說明。 */
+var URBAN4=[
+  {key:'zone',  t:'01　土地使用分區'},
+  {key:'acc',   t:'02　可及性'},
+  {key:'clim',  t:'03　氣候'},
+  {key:'eco',   t:'04　景觀生態'}
+];
+function applyUrbanLayer(key){
+  var S=SHOW;
+  S.bld=true; S.shd=false; S.grid=false; S.north=true;
+  S.wind=false; S.sun=false; S.warr=false; S.multi=false;
+  S.road=false; S.green=false;
+  var ovl=$('ovl').value;
+  if(key==='zone'){ $('ovl').value='TPUZONE'; }
+  else { $('ovl').value='none'; }
+  if(key==='acc'){ S.road=true; }
+  if(key==='clim'){ S.shd=true; S.sun=true; S.warr=!!ST.wind; }
+  if(key==='eco'){ S.green=true; }
+  return ovl;
+}
+function boardLegend(o, x, y, w, rows, title, fs){
+  if(!rows.length) return;
+  var lh=Math.round(fs*1.5), pad=Math.round(fs*0.7);
+  var bw=Math.round(w*0.46), bh=lh*rows.length+fs*2.2;
+  var bx=x+pad, by=y+pad;
+  o.fillStyle='rgba(255,255,255,0.9)'; o.strokeStyle='rgba(0,0,0,0.18)'; o.lineWidth=1;
+  o.beginPath(); o.rect(bx,by,bw,bh); o.fill(); o.stroke();
+  o.textAlign='left'; o.textBaseline='middle';
+  o.font='bold '+fs+'px system-ui'; o.fillStyle='#2b3b34';
+  o.fillText(title, bx+pad, by+fs*1.1);
+  o.font=fs+'px system-ui';
+  rows.forEach(function(r,i){
+    var yy=by+fs*2.2+i*lh;
+    if(r.c){ o.fillStyle=r.c; o.fillRect(bx+pad, yy-fs*0.35, fs*1.1, fs*0.7); }
+    o.fillStyle='#2b3b34'; o.fillText(r.t, bx+pad+fs*1.7, yy);
+  });
+}
+function urbanLegendRows(key){
+  if(key==='zone')
+    return ST.inTaipei===false
+      ? [{t:'本基地不在臺北市'},{t:'全國 WMS 申請中'},{t:'請至官方查詢系統查得'}]
+      : [{t:'顏色定義見官方圖例'},{t:'臺北市都發局圖資'},{t:'僅供參考，以計畫書圖為準'}];
+  if(key==='acc')
+    return ST.roads.length
+      ? ROADSTYLE.slice(1).map(function(s){ return {c:s.c, t:s.n}; })
+      : [{t:'尚未載入道路資料'}];
+  if(key==='clim'){
+    var r=[{c:'rgba(138,96,0,0.6)', t:'擬建量體陰影'},{c:'#c0392b', t:'夏至軌跡'},
+           {c:'#b9770e', t:'春秋分軌跡'},{c:'#1f6291', t:'冬至軌跡'}];
+    if(ST.wind) r.push({c:'#17788c', t:'盛行風向'});
+    return r;
+  }
+  return (ST.green.length||ST.water.length)
+    ? [{c:'rgba(76,140,74,0.7)', t:'公園綠地'},{c:'rgba(41,128,185,0.7)', t:'水域'}]
+    : [{t:'尚未載入公園水域資料'}];
+}
+function exportUrbanBoard(){
+  animStop();
+  var tw=cv.width, th=cv.height;
+  var pad=Math.round(tw*0.022);
+  var capF=Math.round(th*0.042), cap=Math.round(capF*1.6);
+  var ttlF=Math.round(tw*0.036), ttlH=Math.round(ttlF*1.8);
+  var out=document.createElement('canvas');
+  out.width=2*tw+3*pad;
+  out.height=2*(th+cap)+3*pad+ttlH;
+  var o=out.getContext('2d');
+  o.fillStyle='#ffffff'; o.fillRect(0,0,out.width,out.height);
+
+  var keepShow=JSON.parse(JSON.stringify(SHOW));
+  var keepOvl=$('ovl').value;
+  /* 臺北市分區圖磚只涵蓋北市，先判斷基地在不在範圍內 */
+  ST.inTaipei = (ORIGIN.lat>24.95 && ORIGIN.lat<25.22 && ORIGIN.lon>121.45 && ORIGIN.lon<121.68);
+
+  URBAN4.forEach(function(f,i){
+    applyUrbanLayer(f.key);
+    draw();
+    var c=i%2, r=Math.floor(i/2);
+    var x=pad+c*(tw+pad), y=ttlH+pad+r*(th+cap+pad);
+    o.drawImage(cv, x, y, tw, th);
+    o.strokeStyle='#d8d4cb'; o.lineWidth=2; o.strokeRect(x,y,tw,th);
+    boardLegend(o, x, y, tw, urbanLegendRows(f.key), f.t.split('　')[1], Math.round(capF*0.62));
+    o.fillStyle='#272521'; o.font='bold '+capF+'px system-ui';
+    o.textAlign='center'; o.textBaseline='top';
+    o.fillText(f.t, x+tw/2, y+th+Math.round(capF*0.26));
+  });
+
+  o.fillStyle='#1f4d3d'; o.font='bold '+ttlF+'px system-ui';
+  o.textAlign='left'; o.textBaseline='middle';
+  o.fillText('都市基地分析'+(($('sname').value)?'　'+$('sname').value:''), pad, Math.round(ttlH*0.56));
+  o.font=Math.round(ttlF*0.46)+'px system-ui'; o.fillStyle='#6b655c';
+  o.textAlign='right';
+  o.fillText('底圖 內政部國土測繪中心　道路與景觀 OpenStreetMap（ODbL）'
+    +(ST.inTaipei?'　分區 臺北市政府都市發展局':''),
+    out.width-pad, Math.round(ttlH*0.56));
+
+  for(var k in keepShow) SHOW[k]=keepShow[k];
+  $('ovl').value=keepOvl;
+  draw();
+
+  try{
+    var url=out.toDataURL('image/png');
+    var a=document.createElement('a');
+    a.href=url; a.download='都市基地分析四格_'+($('sid').value||'')+'.png'; a.click();
+    expMsg('<b>已匯出都市基地分析四格</b>檔案在瀏覽器的下載資料夾。'
+      +(ST.inTaipei?'':'　基地不在臺北市，分區那一格沒有圖資，請見格內說明。')
+      +(ST.roads.length?'':'　尚未載入道路資料，可及性那一格是空的，請先按「載入道路與公園水域」。'));
+  }catch(e){
+    expMsg('<b>圖磚來源不允許匯出圖檔</b>請改用「列印／存成 PDF」。','note');
+  }
+}
+
 function exportBoard(){
   animStop();
   var frames=boardFrames();
@@ -2718,7 +2974,9 @@ function exportBoard(){
     expMsg('<b>圖磚來源不允許匯出圖檔</b>把底圖切成「不顯示底圖」再試一次，或改用「列印／存成 PDF」。','note');
   }
 }
-$('expBoard').onclick=exportBoard;
+$('expBoard').onclick=function(){
+  if($('boardMode').value==='urban') exportUrbanBoard(); else exportBoard();
+};
 
 /* ========================================================================
    錄影：用瀏覽器內建的 canvas.captureStream + MediaRecorder 輸出 WebM
