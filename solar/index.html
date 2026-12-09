@@ -2557,10 +2557,11 @@ function drawMultiShadow(){
     if(!sp || sp.alt<=0.5) return;
     any=true;
     var col=MULTI_COL[i%MULTI_COL.length];
-    var list=[];
-    if(SHOW.bld) list=list.concat(ST.buildings.map(function(b){return {poly:b.poly,h:b.h};}));
-    list=list.concat(ST.mass.map(function(q){return {poly:q,h:massH()};}));
-    shadowPass(list, sp, hexA(col,0.20));
+    /* 周邊建物與擬建量體分開上色。疊五到六個時段時，
+       周邊建物若用同樣的濃度，整張圖會糊成一片。 */
+    if(SHOW.bld)
+      shadowPass(ST.buildings.map(function(b){return {poly:b.poly,h:b.h};}), sp, hexA(col,0.085));
+    shadowPass(ST.mass.map(function(q){return {poly:q,h:massH()};}), sp, hexA(col,0.30));
   });
   if(any) multiLegend(hs);
 }
@@ -2569,13 +2570,13 @@ function hexA(hex,a){
   return 'rgba('+(n>>16)+','+((n>>8)&255)+','+(n&255)+','+a+')';
 }
 function multiLegend(hs){
-  var x=W-152, y=72, lh=18, wd=140, h=lh*hs.length+30;
+  var x=W-186, y=72, lh=18, wd=174, h=lh*hs.length+30;
   ctx.save();
   ctx.fillStyle='rgba(255,255,255,0.88)'; ctx.strokeStyle='rgba(0,0,0,0.18)'; ctx.lineWidth=1;
   ctx.beginPath(); ctx.rect(x,y,wd,h); ctx.fill(); ctx.stroke();
   ctx.textAlign='left'; ctx.textBaseline='middle';
   ctx.font='bold 12px system-ui'; ctx.fillStyle='#2b3b34';
-  ctx.fillText('多時段陰影', x+10, y+15);
+  ctx.fillText('多時段陰影（擬建量體）', x+10, y+15);
   ctx.font='12px system-ui';
   hs.forEach(function(h,i){
     var yy=y+32+i*lh;
