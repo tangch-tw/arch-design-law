@@ -282,6 +282,16 @@ border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-ri
       <input id="tslider" type="range" min="180" max="1260" step="5" value="720">
       <div class="tick"><span>03:00</span><span>09:00</span><span>15:00</span><span>21:00</span></div>
     </div>
+    <div class="btnrow" style="margin-top:2px">
+      <button id="playDay">▶ 播放一天</button>
+      <button id="playYear">▶ 播放一年</button>
+      <button id="playStop">■ 停止</button>
+      <select id="playSpd" style="max-width:92px">
+        <option value="0.5">慢</option><option value="1" selected>中</option><option value="2">快</option>
+      </select>
+    </div>
+    <small class="hint">播放時陰影、太陽軌跡與天空穹頂會一起動。播放一年用的是目前的時刻，
+      播放一天用的是目前的日期。</small>
     <div id="sunnow" class="calc"></div>
     <div id="result"></div>
 
@@ -408,9 +418,15 @@ border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-ri
     </div>
     <div class="f" style="margin-top:8px"><label>設計題目／基地名稱</label><input id="stopic" placeholder="例：新北市中和區社會住宅"></div>
     <div class="f" style="margin-top:8px"><label>地段地號</label><input id="sparcel" placeholder="例：新北市中和區漳和段 123 地號"></div>
+    <div class="f" style="margin-top:8px"><label>多格比較圖的內容</label>
+      <select id="boardMode">
+        <option value="hours" selected>同一天的六個時刻（08:00 至 16:00）</option>
+        <option value="season">四季同一時刻（春分、夏至、秋分、冬至）</option>
+      </select></div>
     <div class="btnrow">
       <button class="p" id="expMd">匯出檢討紀錄（Markdown）</button>
       <button id="expPng">匯出圖面（PNG）</button>
+      <button id="expBoard">匯出多格比較圖（PNG）</button>
       <button id="expJson">複製交付資料（JSON）</button>
       <button id="prt">列印／存成 PDF</button>
       <button class="o" id="clrAll">清除本機資料</button>
@@ -436,6 +452,7 @@ border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-ri
     <button id="tgWind" class="on">風影區</button>
     <button id="tgSun">太陽軌跡</button>
     <button id="tgWarr" class="on">風向箭頭</button>
+    <button id="tgMulti">多時段疊圖</button>
   </div>
   <div class="drawbar" id="drawbar">
     <b id="drawlbl"></b>
@@ -571,7 +588,7 @@ var ST={
   windRun:null       /* 量體與風向的分析結果 */
 };
 var VIEW={cx:0, cy:0, s:1.6};
-var SHOW={bld:true, shd:true, grid:true, north:true, wind:true, sun:false, warr:true};
+var SHOW={bld:true, shd:true, grid:true, north:true, wind:true, sun:false, warr:true, multi:false};
 var overrides={}, SAVED={};
 try{ SAVED=JSON.parse(localStorage.getItem(KEY)||'{}'); overrides=SAVED.overrides||{}; }catch(e){}
 function persist(){
@@ -642,8 +659,10 @@ function draw(){
   drawTileLayer($('base').value,1);
   var ov=$('ovl').value; if(ov!=='none') drawTileLayer(ov, (+$('ovlop').value)/100);
 
-  /* 現況建物陰影 + 量體陰影 */
-  if(SHOW.shd && ST.shadowT!==null){
+  /* 現況建物陰影 + 量體陰影。開多時段疊圖時改畫整組時刻 */
+  if(SHOW.shd && SHOW.multi){
+    drawMultiShadow();
+  } else if(SHOW.shd && ST.shadowT!==null){
     var sp=currentSun();
     if(sp && sp.alt>0.5){
       if(SHOW.bld) shadowPass(ST.buildings.map(function(b){return {poly:b.poly,h:b.h};}), sp, 'rgba(20,24,22,0.36)');
@@ -872,7 +891,7 @@ $('fit').onclick=function(){
   fitTo(pts);
 };
 function tg(id,key){ $(id).onclick=function(){ SHOW[key]=!SHOW[key]; this.classList.toggle('on',SHOW[key]); draw(); }; }
-tg('tgBld','bld'); tg('tgShd','shd'); tg('tgGrid','grid'); tg('tgNorth','north'); tg('tgWind','wind'); tg('tgSun','sun'); tg('tgWarr','warr');
+tg('tgBld','bld'); tg('tgShd','shd'); tg('tgGrid','grid'); tg('tgNorth','north'); tg('tgWind','wind'); tg('tgSun','sun'); tg('tgWarr','warr'); tg('tgMulti','multi');
 ['base','ovl','ovlop'].forEach(function(id){ $(id).onchange=draw; $(id).oninput=draw; });
 
 function pickBuilding(x,y){
@@ -2469,6 +2488,194 @@ $('wwake').oninput=syncWind;
 $('wup').oninput=function(){ $('wupval').textContent=this.value+' m'; };
 $('wup').onchange=function(){ if(ST.windRun) windAnalysis(); };
 $('wscale').oninput=syncWind;
+
+/* ========================================================================
+   動態展示：播放、多時段疊圖、多格比較圖
+   三者都只是把既有的 draw() 在不同時刻重跑，沒有另一套繪圖邏輯。
+   ======================================================================== */
+
+/* ---- 1. 播放 ---- */
+var ANIM={id:0, mode:null, last:0};
+function animBtns(){
+  $('playDay').className  = ANIM.mode==='day'  ? 'p' : '';
+  $('playYear').className = ANIM.mode==='year' ? 'p' : '';
+}
+function animStop(){
+  if(ANIM.id) cancelAnimationFrame(ANIM.id);
+  ANIM.id=0; ANIM.mode=null; animBtns();
+}
+function animStart(mode){
+  if(ANIM.mode===mode){ animStop(); return; }
+  animStop(); ANIM.mode=mode; ANIM.last=performance.now(); animBtns();
+  if(mode==='year') invalidate('播放一年會不斷改變日期');
+  /* range 的 value 會依 step 吸附，小於一格的增量寫回去會被吃掉，
+     所以播放位置自己用浮點數記，再寫進拉桿。 */
+  ANIM.pos = mode==='day' ? +$('tslider').value : +$('dslider').value;
+  function step(now){
+    var dt=Math.min((now-ANIM.last)/1000, 0.1); ANIM.last=now;
+    var spd=+$('playSpd').value;
+    if(ANIM.mode==='day'){
+      var el=$('tslider');
+      ANIM.pos += dt*spd*240;                    /* 每秒走 4 小時 */
+      if(ANIM.pos>+el.max) ANIM.pos=+el.min;
+      el.value=ANIM.pos;
+    }else{
+      ANIM.pos += dt*spd*24;                     /* 每秒走 24 天 */
+      if(ANIM.pos>366) ANIM.pos=1;
+      $('dslider').value=ANIM.pos;
+    }
+    syncLive();
+    ANIM.id=requestAnimationFrame(step);
+  }
+  ANIM.id=requestAnimationFrame(step);
+}
+$('playDay').onclick=function(){ animStart('day'); };
+$('playYear').onclick=function(){ animStart('year'); };
+$('playStop').onclick=animStop;
+/* 自己動手拖拉桿就停止播放，否則會打架 */
+['tslider','dslider'].forEach(function(id){
+  $(id).addEventListener('pointerdown', animStop);
+});
+
+/* ---- 2. 多時段陰影疊圖 ---- */
+/* 早到晚由暖到冷，和一般日照分析圖的慣例一致 */
+var MULTI_COL=['#b03a2e','#ca6f1e','#b7950b','#5f8d4e','#2e86c1','#5b4a8a'];
+/* 取整點，而且間隔要一致（1 小時或 2 小時），最多六格。
+   間隔不一致的時刻表在圖上讀起來很怪。 */
+function multiHours(){
+  var a=$('t0').value.split(':'), b=$('t1').value.split(':');
+  var h0=Math.round((+a[0])+(+a[1])/60), h1=Math.round((+b[0])+(+b[1])/60);
+  if(!(h1>h0)){ h0=8; h1=16; }
+  var step=Math.max(1, Math.ceil((h1-h0)/5)), out=[], h;
+  for(h=h0; h<=h1 && out.length<6; h+=step) out.push(h);
+  return out;
+}
+function drawMultiShadow(){
+  var hs=multiHours(), w=wsBase(), any=false;
+  hs.forEach(function(h,i){
+    var sp=sunAt(w.base, h, ORIGIN.lat, ORIGIN.lon, $('tmode').value, 8);
+    if(!sp || sp.alt<=0.5) return;
+    any=true;
+    var col=MULTI_COL[i%MULTI_COL.length];
+    var list=[];
+    if(SHOW.bld) list=list.concat(ST.buildings.map(function(b){return {poly:b.poly,h:b.h};}));
+    list=list.concat(ST.mass.map(function(q){return {poly:q,h:massH()};}));
+    shadowPass(list, sp, hexA(col,0.20));
+  });
+  if(any) multiLegend(hs);
+}
+function hexA(hex,a){
+  var n=parseInt(hex.slice(1),16);
+  return 'rgba('+(n>>16)+','+((n>>8)&255)+','+(n&255)+','+a+')';
+}
+function multiLegend(hs){
+  var x=W-152, y=72, lh=18, wd=140, h=lh*hs.length+30;
+  ctx.save();
+  ctx.fillStyle='rgba(255,255,255,0.88)'; ctx.strokeStyle='rgba(0,0,0,0.18)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.rect(x,y,wd,h); ctx.fill(); ctx.stroke();
+  ctx.textAlign='left'; ctx.textBaseline='middle';
+  ctx.font='bold 12px system-ui'; ctx.fillStyle='#2b3b34';
+  ctx.fillText('多時段陰影', x+10, y+15);
+  ctx.font='12px system-ui';
+  hs.forEach(function(h,i){
+    var yy=y+32+i*lh;
+    ctx.fillStyle=hexA(MULTI_COL[i%MULTI_COL.length],0.75); ctx.fillRect(x+10,yy-5,14,10);
+    ctx.fillStyle='#2b3b34';
+    ctx.fillText((h<10?'0':'')+h+':00', x+30, yy);
+  });
+  ctx.restore();
+}
+
+/* ---- 3. 多格比較圖 ---- */
+function boardFrames(){
+  var iso=$('wsdate').value, y=new Date().getFullYear();
+  if($('boardMode').value==='season'){
+    var hh=Math.round(ST.shadowT||12);
+    return [['03-21','春分'],['06-21','夏至'],['09-23','秋分'],['12-21','冬至']]
+      .map(function(d){ return {date:y+'-'+d[0], t:hh, cap:d[1]+'　'+(hh<10?'0':'')+hh+':00'}; });
+  }
+  /* 和多時段疊圖用同一組時刻，兩張圖才對得起來 */
+  return multiHours().map(function(h){
+    return {date:iso, t:h, cap:(h<10?'0':'')+h+':00'};
+  });
+}
+function exportBoard(){
+  animStop();
+  var frames=boardFrames();
+  if(!frames.length){ expMsg('<b>沒有可輸出的畫格</b>','note'); return; }
+  var cols=frames.length>4?3:2, rows=Math.ceil(frames.length/cols);
+  var pad=14, cap=30, tw=cv.width, th=cv.height;
+  var out=document.createElement('canvas');
+  out.width=cols*tw+(cols+1)*pad;
+  out.height=rows*(th+cap)+(rows+1)*pad+46;
+  var o=out.getContext('2d');
+  o.fillStyle='#ffffff'; o.fillRect(0,0,out.width,out.height);
+
+  /* 先記住目前狀態，畫完要還原 */
+  var keepDate=$('wsdate').value, keepT=$('tslider').value, keepD=$('dslider').value;
+  var keepMulti=SHOW.multi;
+  SHOW.multi=false;
+
+  frames.forEach(function(f,i){
+    $('wsdate').value=f.date;
+    $('dslider').value=dateToDoy(new Date(f.date+'T12:00:00'));
+    $('tslider').value=Math.round(f.t*60);
+    syncLive(false);
+    draw();
+    var c=i%cols, r=Math.floor(i/cols);
+    var x=pad+c*(tw+pad), y=46+pad+r*(th+cap+pad);
+    o.drawImage(cv, x, y, tw, th);
+    o.strokeStyle='#d8d4cb'; o.lineWidth=2; o.strokeRect(x,y,tw,th);
+    o.fillStyle='#272521'; o.font='bold '+Math.round(th*0.045)+'px system-ui';
+    o.textAlign='center'; o.textBaseline='top';
+    o.fillText(f.cap, x+tw/2, y+th+7);
+  });
+  /* 空格填圖說，展板上本來就要有這些資訊，順便不留白 */
+  if(frames.length < cols*rows){
+    var c2=frames.length%cols, r2=Math.floor(frames.length/cols);
+    var bx=pad+c2*(tw+pad), by=46+pad+r2*(th+cap+pad);
+    o.fillStyle='#f7f5f0'; o.fillRect(bx,by,tw,th);
+    o.strokeStyle='#d8d4cb'; o.lineWidth=2; o.strokeRect(bx,by,tw,th);
+    var fs=Math.round(th*0.045), ly=by+fs*2.2;
+    o.textAlign='left'; o.textBaseline='middle'; o.fillStyle='#272521';
+    [['基地', $('sname').value||'（未填）'],
+     ['地號', $('sparcel').value||'（未填）'],
+     ['座標', ORIGIN.lat.toFixed(5)+', '+ORIGIN.lon.toFixed(5)],
+     ['日期', $('wsdate').value],
+     ['時間基準', $('tmode').options[$('tmode').selectedIndex].text],
+     ['擬建高度', ST.mass.length ? fmt(massH(),2)+' m' : '（未繪製量體）'],
+     ['底圖', $('base').options[$('base').selectedIndex].text]
+    ].forEach(function(kv){
+      o.font='bold '+fs+'px system-ui'; o.fillStyle='#6b655c';
+      o.fillText(kv[0], bx+fs*1.4, ly);
+      o.font=fs+'px system-ui'; o.fillStyle='#272521';
+      o.fillText(kv[1], bx+fs*6.4, ly);
+      ly+=fs*1.9;
+    });
+    o.font=Math.round(fs*0.82)+'px system-ui'; o.fillStyle='#6b655c';
+    o.fillText('前期模擬，非正式日照檢討圖說', bx+fs*1.4, ly+fs*0.6);
+  }
+  /* 標題 */
+  var ts=Math.round(out.width*0.016);
+  o.fillStyle='#1f4d3d'; o.font='bold '+ts+'px system-ui'; o.textAlign='left'; o.textBaseline='middle';
+  var ttl=($('boardMode').value==='season' ? '四季陰影比較' : $('wsdate').value+'　各時刻陰影比較');
+  o.fillText(ttl+(($('sname').value)?'　'+$('sname').value:''), pad+4, 26);
+
+  /* 還原 */
+  SHOW.multi=keepMulti;
+  $('wsdate').value=keepDate; $('tslider').value=keepT; $('dslider').value=keepD;
+  syncLive();
+
+  try{
+    var url=out.toDataURL('image/png');
+    var a=document.createElement('a');
+    a.href=url; a.download='多格比較圖_'+($('sid').value||'')+'.png'; a.click();
+    expMsg('<b>已匯出多格比較圖</b>共 '+frames.length+' 格，檔案在瀏覽器的下載資料夾。');
+  }catch(e){
+    expMsg('<b>圖磚來源不允許匯出圖檔</b>把底圖切成「不顯示底圖」再試一次，或改用「列印／存成 PDF」。','note');
+  }
+}
+$('expBoard').onclick=exportBoard;
 
 /* ========================================================================
    10. 匯出
