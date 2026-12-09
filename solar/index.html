@@ -1658,79 +1658,104 @@ function ctxMsg(html, cls){
   var m=$('ctxmsg'); m.style.display=html?'block':'none';
   m.className=cls||'info'; m.innerHTML=html;
 }
-function loadContext(lat,lon,rad){
-  var r=Math.min(rad, 600);
-  var q='[out:json][timeout:60];('
-    +'way["highway"~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|living_street)(_link)?$"](around:'+r+','+lat+','+lon+');'
-    +'way["leisure"~"^(park|garden)$"](around:'+r+','+lat+','+lon+');'
-    +'way["landuse"~"^(grass|forest|recreation_ground|cemetery)$"](around:'+r+','+lat+','+lon+');'
-    +'way["natural"~"^(water|wood|scrub)$"](around:'+r+','+lat+','+lon+');'
-    +'way["waterway"="riverbank"](around:'+r+','+lat+','+lon+');'
-    +'relation["natural"="water"]["type"="multipolygon"](around:'+r+','+lat+','+lon+');'
-    +'relation["leisure"="park"]["type"="multipolygon"](around:'+r+','+lat+','+lon+');'
-    +');out body geom;';
-  var body='data='+encodeURIComponent(q), i=0;
-
-  function ingestCtx(els){
-    ST.roads=[]; ST.green=[]; ST.water=[];
-    function line(geom){
-      if(!geom||geom.length<2) return null;
-      var p=[]; for(var k=0;k<geom.length;k++) p.push(toLocal(geom[k].lon, geom[k].lat));
-      return p;
-    }
-    function area(geom){
-      var p=line(geom); if(!p||p.length<3) return null;
-      if(Math.abs(p[0].x-p[p.length-1].x)<1e-6 && Math.abs(p[0].y-p[p.length-1].y)<1e-6) p.pop();
-      return p.length>=3 ? p : null;
-    }
-    function classify(t, geom){
-      if(!t) return;
-      if(t.highway){
-        var c=ROADCLS[t.highway]; if(!c) return;
-        var p=line(geom); if(p) ST.roads.push({p:p, cls:c, name:t.name||''});
-        return;
-      }
-      var p2=area(geom); if(!p2) return;
-      if(t.natural==='water' || t.waterway==='riverbank' || t.landuse==='reservoir')
-        ST.water.push({p:p2, name:t.name||''});
-      else
-        ST.green.push({p:p2, name:t.name||''});
-    }
-    els.forEach(function(e){
-      if(e.type==='way') classify(e.tags, e.geometry);
-      else if(e.type==='relation' && e.members)
-        e.members.forEach(function(mb){ if(mb.role==='outer' && mb.geometry) classify(e.tags, mb.geometry); });
-    });
-  }
-  function done(src){
-    var n1=ST.roads.filter(function(x){return x.cls===1;}).length;
-    var n2=ST.roads.filter(function(x){return x.cls===2;}).length;
-    var n3=ST.roads.length-n1-n2;
-    ctxMsg('<b>已載入都市紋理</b>道路 '+ST.roads.length+' 段（主要 '+n1+'、次要 '+n2+'、地區 '+n3
-      +'）、公園綠地 '+ST.green.length+' 處、水域 '+ST.water.length+' 處。資料來源 '+src
-      +'（OpenStreetMap，ODbL 授權）。'
-      +(ST.roads.length?'':'　這一帶 OSM 沒有道路資料，可及性那一格會是空的。'),'ok');
-    if(!SHOW.road) $('tgRoad').click();
-    if(!SHOW.green) $('tgGreen').click();
-    draw();
-  }
-  function tryNext(){
-    if(i>=OVERPASS.length){
-      ctxMsg('<b>取不到道路與公園水域</b>Overpass 服務目前都沒有回應。'
-        +'這一項不影響日照、風環境與容積試算，可以稍後再按一次。','note');
-      return;
-    }
+function ovpTry(body, label, onOK, onFail){
+  /* 走與建物相同的端點鏈。Overpass 在尖峰時段常回 502 或拖到四、五十秒，
+     逾時放寬到 75 秒，免得自己先放棄。 */
+  var i=0;
+  (function next(){
+    if(i>=OVERPASS.length){ onFail(); return; }
     var ep=OVERPASS[i++];
-    ctxMsg('<span class="spin"></span>正在向 '+ep.split('/')[2]+' 擷取道路與公園水域…');
-    fetchT(ep, body, 40000).then(function(txt){
+    ctxMsg('<span class="spin"></span>正在向 '+ep.split('/')[2]+' 擷取'+label+'…（Overpass 尖峰時可能要等數十秒）');
+    fetchT(ep, body, 75000).then(function(txt){
       if(!txt || txt.trim().charAt(0)!=='{') throw new Error('bad');
       var j=JSON.parse(txt);
       if(!j.elements) throw new Error('empty');
-      ingestCtx(j.elements);
-      done(ep.split('/')[2]);
-    }).catch(function(){ tryNext(); });
+      onOK(j.elements, ep.split('/')[2]);
+    }).catch(function(){ next(); });
+  })();
+}
+function loadContext(lat,lon,rad){
+  /* bbox 比 around 快，Overpass 可直接吃空間索引 */
+  var r=Math.min(rad, 600);
+  var dLat=r/110574, dLon=r/(111320*Math.cos(lat*D2R));
+  var bb=(lat-dLat).toFixed(6)+','+(lon-dLon).toFixed(6)+','
+        +(lat+dLat).toFixed(6)+','+(lon+dLon).toFixed(6);
+  var qRoad='[out:json][timeout:90];way["highway"~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|living_street)(_link)?$"]('+bb+');out body geom;';
+  var qEco='[out:json][timeout:90];('
+    +'way["leisure"~"^(park|garden)$"]('+bb+');'
+    +'way["landuse"~"^(grass|forest|recreation_ground|cemetery)$"]('+bb+');'
+    +'way["natural"~"^(water|wood|scrub)$"]('+bb+');'
+    +'way["waterway"="riverbank"]('+bb+');'
+    +'relation["natural"="water"]["type"="multipolygon"]('+bb+');'
+    +'relation["leisure"="park"]["type"="multipolygon"]('+bb+'););out body geom;';
+  var got={road:null, eco:null};
+
+  function line(geom){
+    if(!geom||geom.length<2) return null;
+    var p=[]; for(var k=0;k<geom.length;k++) p.push(toLocal(geom[k].lon, geom[k].lat));
+    return p;
   }
-  tryNext();
+  function area(geom){
+    var p=line(geom); if(!p||p.length<3) return null;
+    if(Math.abs(p[0].x-p[p.length-1].x)<1e-6 && Math.abs(p[0].y-p[p.length-1].y)<1e-6) p.pop();
+    return p.length>=3 ? p : null;
+  }
+  function takeRoads(els){
+    ST.roads=[];
+    els.forEach(function(e){
+      if(e.type!=='way'||!e.tags) return;
+      var c=ROADCLS[e.tags.highway]; if(!c) return;
+      var p=line(e.geometry); if(p) ST.roads.push({p:p, cls:c, name:e.tags.name||''});
+    });
+  }
+  function takeEco(els){
+    ST.green=[]; ST.water=[];
+    function one(t, geom){
+      if(!t) return;
+      var p=area(geom); if(!p) return;
+      if(t.natural==='water' || t.waterway==='riverbank' || t.landuse==='reservoir')
+        ST.water.push({p:p, name:t.name||''});
+      else ST.green.push({p:p, name:t.name||''});
+    }
+    els.forEach(function(e){
+      if(e.type==='way') one(e.tags, e.geometry);
+      else if(e.type==='relation' && e.members)
+        e.members.forEach(function(mb){ if(mb.role==='outer'&&mb.geometry) one(e.tags, mb.geometry); });
+    });
+  }
+  function report(){
+    if(got.road===null || got.eco===null) return;
+    var ok=[], bad=[];
+    if(got.road){
+      var n1=ST.roads.filter(function(x){return x.cls===1;}).length;
+      var n2=ST.roads.filter(function(x){return x.cls===2;}).length;
+      ok.push('道路 '+ST.roads.length+' 段（主要 '+n1+'、次要 '+n2+'、地區 '+(ST.roads.length-n1-n2)+'）');
+      if(!SHOW.road) $('tgRoad').click();
+    } else bad.push('道路');
+    if(got.eco){
+      ok.push('公園綠地 '+ST.green.length+' 處、水域 '+ST.water.length+' 處');
+      if(!SHOW.green) $('tgGreen').click();
+    } else bad.push('公園水域');
+    var h='';
+    if(ok.length) h+='<b>已載入都市紋理</b>'+ok.join('；')
+      +'。資料來源 OpenStreetMap（ODbL 授權）。';
+    if(bad.length) h+=(ok.length?'　':'<b>取不到都市紋理</b>')
+      +bad.join('與')+'這一部分 Overpass 沒有回應，可以稍後再按一次。'
+      +'這一項不影響日照、風環境與容積試算。';
+    ctxMsg(h, ok.length?'ok':'note');
+    draw();
+  }
+  ovpTry('data='+encodeURIComponent(qRoad), '道路',
+    function(els){ takeRoads(els); got.road=true;
+      ovpTry('data='+encodeURIComponent(qEco), '公園與水域',
+        function(e2){ takeEco(e2); got.eco=true; report(); },
+        function(){ got.eco=false; report(); });
+    },
+    function(){ got.road=false;
+      ovpTry('data='+encodeURIComponent(qEco), '公園與水域',
+        function(e2){ takeEco(e2); got.eco=true; report(); },
+        function(){ got.eco=false; report(); });
+    });
 }
 $('goCtx').onclick=function(){
   var lat=parseFloat($('lat').value), lon=parseFloat($('lon').value);
