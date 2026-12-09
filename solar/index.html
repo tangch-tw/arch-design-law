@@ -2838,7 +2838,14 @@ function applyUrbanLayer(key){
 function boardLegend(o, x, y, w, rows, title, fs){
   if(!rows.length) return;
   var lh=Math.round(fs*1.5), pad=Math.round(fs*0.7);
-  var bw=Math.round(w*0.46), bh=lh*rows.length+fs*2.2;
+  /* 盒寬量測後決定，長句子才不會溢出，上限給到格寬的七成 */
+  o.font=fs+'px system-ui';
+  var tw2=0;
+  rows.forEach(function(r){ tw2=Math.max(tw2, o.measureText(r.t).width+(r.c?fs*1.7:0)); });
+  o.font='bold '+fs+'px system-ui';
+  tw2=Math.max(tw2, o.measureText(title).width);
+  var bw=Math.min(Math.round(tw2+pad*3.2), Math.round(w*0.70));
+  var bh=lh*rows.length+fs*2.2;
   var bx=x+pad, by=y+pad;
   o.fillStyle='rgba(255,255,255,0.9)'; o.strokeStyle='rgba(0,0,0,0.18)'; o.lineWidth=1;
   o.beginPath(); o.rect(bx,by,bw,bh); o.fill(); o.stroke();
@@ -2868,11 +2875,13 @@ function urbanLegendRows(key){
   if(key==='clim')
     return [{c:'rgba(138,96,0,0.6)', t:'擬建量體陰影'},{c:'#c0392b', t:'夏至軌跡'},
             {c:'#b9770e', t:'春秋分軌跡'},{c:'#1f6291', t:'冬至軌跡'}];
-  if(key==='wind')
-    return ST.wind
-      ? [{c:'#17788c', t:'盛行風向箭頭'},{t:'風花圖為'+WSEASON_LABEL()},
-         {t:'僅為風氣候分析，非風場模擬'}]
-      : [{t:'尚未擷取風資料'},{t:'請先在第六節按「擷取風資料」'}];
+  if(key==='wind'){
+    if(!ST.wind) return [{t:'尚未擷取風資料'},{t:'請先在第六節按「擷取風資料」'}];
+    var wr=[{c:'#17788c', t:'盛行風向箭頭（'+WSEASON_LABEL()+'）'}];
+    if(ST.windRun && ST.mass.length) wr.push({c:'rgba(27,79,114,0.55)', t:'風影區（經驗推估）'});
+    wr.push({t:'風氣候分析，非風場模擬'});
+    return wr;
+  }
   return (ST.green.length||ST.water.length)
     ? [{c:'rgb(93,176,86)', t:'公園綠地'},{c:'rgb(56,152,222)', t:'水域'}]
     : [{t:'尚未載入公園水域資料'}];
