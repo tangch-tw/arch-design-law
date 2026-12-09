@@ -2605,10 +2605,15 @@ function exportBoard(){
   var frames=boardFrames();
   if(!frames.length){ expMsg('<b>沒有可輸出的畫格</b>','note'); return; }
   var cols=frames.length>4?3:2, rows=Math.ceil(frames.length/cols);
-  var pad=14, cap=30, tw=cv.width, th=cv.height;
+  var tw=cv.width, th=cv.height;
+  /* 版面尺寸都要跟著圖格大小走。畫布在高 DPI 下是兩千像素起跳，
+     用固定的 14、30、46 會讓標題與圖號被裁掉。 */
+  var pad=Math.round(tw*0.022);
+  var capF=Math.round(th*0.042), cap=Math.round(capF*1.6);
+  var ttlF=Math.round(tw*0.036), ttlH=Math.round(ttlF*1.8);
   var out=document.createElement('canvas');
   out.width=cols*tw+(cols+1)*pad;
-  out.height=rows*(th+cap)+(rows+1)*pad+46;
+  out.height=rows*(th+cap)+(rows+1)*pad+ttlH;
   var o=out.getContext('2d');
   o.fillStyle='#ffffff'; o.fillRect(0,0,out.width,out.height);
 
@@ -2624,20 +2629,20 @@ function exportBoard(){
     syncLive(false);
     draw();
     var c=i%cols, r=Math.floor(i/cols);
-    var x=pad+c*(tw+pad), y=46+pad+r*(th+cap+pad);
+    var x=pad+c*(tw+pad), y=ttlH+pad+r*(th+cap+pad);
     o.drawImage(cv, x, y, tw, th);
     o.strokeStyle='#d8d4cb'; o.lineWidth=2; o.strokeRect(x,y,tw,th);
-    o.fillStyle='#272521'; o.font='bold '+Math.round(th*0.045)+'px system-ui';
+    o.fillStyle='#272521'; o.font='bold '+capF+'px system-ui';
     o.textAlign='center'; o.textBaseline='top';
-    o.fillText(f.cap, x+tw/2, y+th+7);
+    o.fillText(f.cap, x+tw/2, y+th+Math.round(capF*0.26));
   });
   /* 空格填圖說，展板上本來就要有這些資訊，順便不留白 */
   if(frames.length < cols*rows){
     var c2=frames.length%cols, r2=Math.floor(frames.length/cols);
-    var bx=pad+c2*(tw+pad), by=46+pad+r2*(th+cap+pad);
+    var bx=pad+c2*(tw+pad), by=ttlH+pad+r2*(th+cap+pad);
     o.fillStyle='#f7f5f0'; o.fillRect(bx,by,tw,th);
     o.strokeStyle='#d8d4cb'; o.lineWidth=2; o.strokeRect(bx,by,tw,th);
-    var fs=Math.round(th*0.045), ly=by+fs*2.2;
+    var fs=capF, ly=by+fs*2.2;
     o.textAlign='left'; o.textBaseline='middle'; o.fillStyle='#272521';
     [['基地', $('sname').value||'（未填）'],
      ['地號', $('sparcel').value||'（未填）'],
@@ -2657,10 +2662,10 @@ function exportBoard(){
     o.fillText('前期模擬，非正式日照檢討圖說', bx+fs*1.4, ly+fs*0.6);
   }
   /* 標題 */
-  var ts=Math.round(out.width*0.016);
-  o.fillStyle='#1f4d3d'; o.font='bold '+ts+'px system-ui'; o.textAlign='left'; o.textBaseline='middle';
+  o.fillStyle='#1f4d3d'; o.font='bold '+ttlF+'px system-ui';
+  o.textAlign='left'; o.textBaseline='middle';
   var ttl=($('boardMode').value==='season' ? '四季陰影比較' : $('wsdate').value+'　各時刻陰影比較');
-  o.fillText(ttl+(($('sname').value)?'　'+$('sname').value:''), pad+4, 26);
+  o.fillText(ttl+(($('sname').value)?'　'+$('sname').value:''), pad, Math.round(ttlH*0.56));
 
   /* 還原 */
   SHOW.multi=keepMulti;
