@@ -290,8 +290,18 @@ border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-ri
         <option value="0.5">慢</option><option value="1" selected>中</option><option value="2">快</option>
       </select>
     </div>
+    <div class="btnrow" style="margin-top:2px">
+      <button id="recDay">● 錄一天</button>
+      <button id="recYear">● 錄一年</button>
+      <select id="recSec" style="max-width:104px">
+        <option value="6">6 秒</option><option value="10" selected>10 秒</option>
+        <option value="15">15 秒</option><option value="20">20 秒</option>
+      </select>
+    </div>
+    <div id="recmsg"></div>
     <small class="hint">播放時陰影、太陽軌跡與天空穹頂會一起動。播放一年用的是目前的時刻，
-      播放一天用的是目前的日期。</small>
+      播放一天用的是目前的日期。錄製會把圖面存成 WebM 影片，可直接放進 Keynote 或網頁；
+      影片裡只有地圖畫面與日期時刻字樣，地圖上方那排按鈕不會入鏡。</small>
     <div id="sunnow" class="calc"></div>
     <div id="result"></div>
 
@@ -757,7 +767,8 @@ function draw(){
       ctx.fillText('點這裡收尾', sx(ST.tmp[0].x), sy(ST.tmp[0].y)-13);
     }
   }
-  drawNorthArrow(); drawScale();
+  drawNorthArrow();
+  drawStamp(); drawScale();
 }
 /* 陰影：所有子多邊形收進同一條路徑，一次 fill，避免重疊處疊深 */
 function subpath(p){
@@ -2682,6 +2693,129 @@ function exportBoard(){
   }
 }
 $('expBoard').onclick=exportBoard;
+
+/* ========================================================================
+   錄影：用瀏覽器內建的 canvas.captureStream + MediaRecorder 輸出 WebM
+   沒有外部函式庫，也沒有伺服器。畫面逐格推進，錄出來的速度才穩定。
+   ======================================================================== */
+var REC={on:false, label:''};
+function recMsg(html, cls){
+  $('recmsg').className=cls||'info';
+  $('recmsg').innerHTML=html;
+  $('recmsg').style.display=html?'block':'none';
+}
+/* 錄影時把日期時刻燒進畫面，不然影片單看圖不知道是幾點 */
+function drawStamp(){
+  if(!REC.on || !REC.label) return;
+  var pad=14, fs=Math.round(Math.min(26, Math.max(15, H*0.034)));
+  ctx.save();
+  ctx.font='bold '+fs+'px system-ui';
+  var tw=ctx.measureText(REC.label).width;
+  var bw=tw+pad*2, bh=fs+pad*1.2, x=14, y=H-bh-14;
+  ctx.fillStyle='rgba(255,255,255,0.9)';
+  ctx.strokeStyle='rgba(0,0,0,0.2)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.rect(x,y,bw,bh); ctx.fill(); ctx.stroke();
+  ctx.fillStyle='#1f4d3d'; ctx.textAlign='left'; ctx.textBaseline='middle';
+  ctx.fillText(REC.label, x+pad, y+bh/2);
+  ctx.restore();
+}
+function recSupported(){
+  return !!(window.MediaRecorder && cv.captureStream);
+}
+function recMime(){
+  var cands=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
+  for(var i=0;i<cands.length;i++)
+    if(MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(cands[i])) return cands[i];
+  return '';
+}
+function recordAnim(mode){
+  if(REC.on) return;
+  if(!recSupported()){
+    recMsg('<b>這個瀏覽器不支援錄影</b>請改用 Chrome、Edge 或 Firefox，'
+      +'或改用「匯出多格比較圖」。','note'); return; }
+  animStop();
+  var mime=recMime();
+  if(!mime){ recMsg('<b>這個瀏覽器不支援 WebM 錄影</b>請改用「匯出多格比較圖」。','note'); return; }
+
+  var FPS=30, sec=+$('recSec').value;
+  var el=mode==='day' ? $('tslider') : $('dslider');
+  var v0, v1;
+  if(mode==='day'){
+    /* 只錄當天日出到日落，前後各留 20 分鐘。
+       整支拉桿是 03:00 到 21:00，冬天照錄會有三分之一的畫面是全黑的。 */
+    var iso=$('wsdate').value, tr=spTrack(wsBase().base, iso);
+    if(tr.length){
+      v0=Math.max(+el.min, Math.round((tr[0].t*60)-20));
+      v1=Math.min(+el.max, Math.round((tr[tr.length-1].t*60)+20));
+    }else{ v0=+el.min; v1=+el.max; }
+  }else{ v0=1; v1=366; }
+  var keep=el.value, keepDate=$('wsdate').value;
+
+  var stream, rec, chunks=[];
+  try{
+    stream=cv.captureStream(FPS);
+    rec=new MediaRecorder(stream, {mimeType:mime, videoBitsPerSecond:10000000});
+  }catch(e){
+    recMsg('<b>無法開始錄影</b>'+(e&&e.name==='SecurityError'
+      ? '底圖來源不允許把畫面錄下來，請把底圖切成「不顯示底圖」再試一次。'
+      : '瀏覽器拒絕了錄影要求。')+'','note');
+    return;
+  }
+  rec.ondataavailable=function(e){ if(e.data && e.data.size) chunks.push(e.data); };
+  rec.onstop=function(){
+    REC.on=false; REC.label='';
+    el.value=keep; $('wsdate').value=keepDate; syncLive();
+    $('recDay').disabled=false; $('recYear').disabled=false;
+    if(!chunks.length){ recMsg('<b>沒有錄到畫面</b>請再試一次。','note'); return; }
+    var blob=new Blob(chunks,{type:mime.split(';')[0]});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a');
+    a.href=url;
+    a.download=(mode==='day'?'一天陰影變化_':'一年陰影變化_')+($('sid').value||'')+'.webm';
+    a.click();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+    var rng = mode==='day'
+      ? '涵蓋 '+pad2(Math.floor(v0/60))+':'+pad2(v0%60)+' 至 '+pad2(Math.floor(v1/60))+':'+pad2(v1%60)
+        +'（當天日出前與日落後各留 20 分鐘）'
+      : '涵蓋一整年，時刻固定在 '+$('timeval').textContent;
+    recMsg('<b>影片已匯出</b>'+sec+' 秒、'+FPS+' fps、WebM 格式，'+rng+'。檔案在瀏覽器的下載資料夾。'
+      +'可以直接拖進 Keynote 或放進網頁；若要給 PowerPoint 用，請先轉成 MP4。','ok');
+  };
+
+  REC.on=true;
+  $('recDay').disabled=true; $('recYear').disabled=true;
+  rec.start();
+  /* 依實際經過的時間推進，不是依畫格數。
+     rAF 的頻率跟著螢幕走（60、120 甚至更高），用畫格數算會讓影片長度
+     變成設定值的一半或更短。 */
+  var t0=performance.now(), i=0;
+  function frame(now){
+    var u=Math.min(1, (now-t0)/(sec*1000));
+    if(mode==='day'){
+      var mins=v0+u*(v1-v0);
+      el.value=mins;
+      var hh=Math.floor(mins/60), mm=Math.round(mins%60);
+      REC.label=$('wsdate').value+'　'+pad2(hh)+':'+pad2(mm);
+    }else{
+      var doy=v0+u*(v1-v0);
+      el.value=doy;
+      var d=doyToDate(Math.round(doy)), iso=isoOf(d);
+      $('wsdate').value=iso;
+      var mins2=+$('tslider').value;
+      REC.label=iso+'　'+pad2(Math.floor(mins2/60))+':'+pad2(Math.round(mins2%60));
+    }
+    syncLive(false);
+    draw();
+    if(i % 20 === 0)
+      recMsg('<b>錄影中</b>'+Math.round(u*100)+'%　錄完會自動下載，這段時間請不要切換分頁。');
+    i++;
+    if(u<1) requestAnimationFrame(frame);
+    else setTimeout(function(){ try{ rec.stop(); }catch(e){} }, 160);
+  }
+  requestAnimationFrame(frame);
+}
+$('recDay').onclick=function(){ recordAnim('day'); };
+$('recYear').onclick=function(){ recordAnim('year'); };
 
 /* ========================================================================
    10. 匯出
