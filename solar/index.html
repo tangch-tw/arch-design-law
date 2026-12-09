@@ -2881,7 +2881,20 @@ function WSEASON_LABEL(){
   var v=$('wseason')?$('wseason').value:'year';
   return v==='summer'?'夏季':(v==='winter'?'冬季':'全年');
 }
-function exportUrbanBoard(){
+/* 圖磚是非同步載入的：剛切換圖層時 getTile 只會先發出請求並回傳 null，
+   如果立刻合成，那一格就會缺圖。先畫一次觸發請求，等 tilePending 歸零
+   再畫第二次才取畫面。最多等 waitMs，逾時就用現有的畫。 */
+function drawAwaitTiles(waitMs){
+  draw();
+  return new Promise(function(res){
+    var t0=Date.now();
+    (function poll(){
+      if(tilePending<=0 || Date.now()-t0>waitMs){ draw(); res(tilePending<=0); return; }
+      setTimeout(poll, 120);
+    })();
+  });
+}
+async function exportUrbanBoard(){
   animStop();
   var tw=cv.width, th=cv.height;
   var pad=Math.round(tw*0.022);
@@ -2899,9 +2912,12 @@ function exportUrbanBoard(){
   /* 臺北市分區圖磚只涵蓋北市，先判斷基地在不在範圍內 */
   ST.inTaipei = (ORIGIN.lat>24.95 && ORIGIN.lat<25.22 && ORIGIN.lon>121.45 && ORIGIN.lon<121.68);
 
-  URBAN6.forEach(function(f,i){
+  var missed=[];
+  for(var gi=0; gi<URBAN6.length; gi++){
+    var f=URBAN6[gi], i=gi;
     applyUrbanLayer(f.key);
-    draw();
+    var full=await drawAwaitTiles(9000);
+    if(!full) missed.push(f.t.split('　')[1]);
     var c=i%COLS, r=Math.floor(i/COLS);
     var x=pad+c*(tw+pad), y=ttlH+pad+r*(th+cap+pad);
     o.drawImage(cv, x, y, tw, th);
@@ -2910,7 +2926,7 @@ function exportUrbanBoard(){
     o.fillStyle='#272521'; o.font='bold '+capF+'px system-ui';
     o.textAlign='center'; o.textBaseline='top';
     o.fillText(f.t, x+tw/2, y+th+Math.round(capF*0.26));
-  });
+  }
 
   o.fillStyle='#1f4d3d'; o.font='bold '+ttlF+'px system-ui';
   o.textAlign='left'; o.textBaseline='middle';
@@ -2932,7 +2948,8 @@ function exportUrbanBoard(){
     expMsg('<b>已匯出都市基地分析六格</b>檔案在瀏覽器的下載資料夾。'
       +(ST.inTaipei?'':'　基地不在臺北市，分區那一格沒有圖資，請見格內說明。')
       +(ST.roads.length?'':'　尚未載入道路資料，可及性那一格是空的，請先按「載入道路與公園水域」。')
-      +(ST.wind?'':'　尚未擷取風資料，風環境那一格是空的，請先在第六節按「擷取風資料」。'));
+      +(ST.wind?'':'　尚未擷取風資料，風環境那一格是空的，請先在第六節按「擷取風資料」。')
+      +(missed.length?'　'+missed.join('、')+' 這幾格的圖磚在時限內沒有全部載入，網路較慢時可以再匯出一次。':''));
   }catch(e){
     expMsg('<b>圖磚來源不允許匯出圖檔</b>請改用「列印／存成 PDF」。','note');
   }
@@ -3020,7 +3037,13 @@ function exportBoard(){
   }
 }
 $('expBoard').onclick=function(){
-  if($('boardMode').value==='urban') exportUrbanBoard(); else exportBoard();
+  if($('boardMode').value==='urban'){
+    var b=$('expBoard'); b.disabled=true;
+    expMsg('<span class="spin"></span>正在合成六格分析板，每一格都要等圖磚載入，請稍候…');
+    exportUrbanBoard().catch(function(e){
+      expMsg('<b>合成分析板時發生錯誤</b>'+(e&&e.message?e.message:''),'note');
+    }).then(function(){ b.disabled=false; });
+  } else exportBoard();
 };
 
 /* ========================================================================
