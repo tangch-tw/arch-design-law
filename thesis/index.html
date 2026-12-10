@@ -1,0 +1,1641 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>碩士論文檔案檢核與合併系統</title>
+<meta name="claude:search" content="中國科技大學規劃與設計學院的碩士論文檔案檢核與合併工具。學生上傳多個 Word 章節檔，系統自動判定中文摘要、英文摘要、誌謝、各章、參考文獻與附錄，依學位論文範本順序合併成一個 docx，並統一標楷體與 Times New Roman、12pt、1.5 倍行距、頁碼與雙面列印分節。產生封面並插入 Word 自動目錄、自動圖目錄與自動表目錄欄位。也叫論文合併系統、論文格式檢核、thesis merge tool。">
+<style>
+:root{
+  --green:#1f4d3d; --green2:#2a6450; --green3:#3d7a63;
+  --bg:#f7f5f0; --card:#ffffff; --line:#e0dbd1; --ink:#272521; --mute:#6b655c;
+  --red:#8c2f39; --rosebg:#fbeef0; --amber:#8a6000; --amberbg:#fdf6e3;
+  --sky:#1b4f72; --skybg:#eaf2f8;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.75 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+header{background:var(--green);color:#fff;padding:22px 20px 18px}
+header .wrap{max-width:1040px;margin:0 auto}
+header h1{margin:0;font-size:22px;letter-spacing:.5px}
+header p{margin:6px 0 0;font-size:13px;opacity:.85}
+main{max-width:1040px;margin:0 auto;padding:20px 16px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;
+  padding:18px 20px;margin-bottom:18px}
+.card>h2{margin:0 0 14px;font-size:17px;color:var(--green);
+  border-left:4px solid var(--green3);padding-left:10px}
+.hint{font-size:13px;color:var(--mute);margin:-6px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px 16px}
+.grid .full{grid-column:1/-1}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+input[type=text],input[type=number],select,textarea{
+  width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;
+  font-family:inherit;font-size:14px;background:#fff;color:var(--ink)}
+input:focus,select:focus{outline:2px solid var(--green3);outline-offset:-1px}
+.date-row{display:grid;grid-template-columns:1.2fr .8fr .8fr;gap:8px}
+#drop{border:2px dashed var(--green3);border-radius:10px;padding:26px 16px;
+  text-align:center;color:var(--green);background:#eef4f0;cursor:pointer;transition:.15s}
+#drop.on{background:#e3ece7;border-color:var(--green)}
+#drop b{display:block;font-size:16px;margin-bottom:4px}
+#drop span{font-size:13px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:middle}
+th{background:#eef1ec;color:var(--green);font-weight:600;white-space:nowrap}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fname{max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button{font-family:inherit;font-size:14px;border-radius:6px;border:1px solid var(--line);
+  background:#fff;color:var(--ink);padding:6px 10px;cursor:pointer}
+button:hover{background:#f1f3ef}
+button.icon{padding:3px 8px;font-size:13px;line-height:1.4}
+button.primary{background:var(--green);color:#fff;border-color:var(--green);
+  padding:11px 22px;font-size:15px;font-weight:600}
+button.primary:hover{background:var(--green2)}
+button.primary:disabled{background:#9db3a5;border-color:#9db3a5;cursor:not-allowed}
+.order-list{list-style:none;margin:0;padding:0;font-size:14px}
+.order-list li{display:flex;align-items:center;gap:10px;padding:7px 10px;
+  border-bottom:1px solid var(--line)}
+.order-list li:last-child{border-bottom:0}
+.seq{width:26px;height:26px;border-radius:50%;background:#eef1ec;color:var(--green);
+  display:flex;align-items:center;justify-content:center;font-size:12px;flex:0 0 auto}
+.tag{font-size:12px;padding:1px 8px;border-radius:10px;white-space:nowrap}
+.tag.ok{background:#e7efe9;color:var(--green)}
+.tag.gen{background:var(--skybg);color:var(--sky)}
+.tag.miss{background:var(--rosebg);color:var(--red)}
+.tag.opt{background:#efece6;color:var(--mute)}
+.issue{margin:0;padding-left:20px;font-size:13.5px}
+.issue li{margin:3px 0}
+.issue li.err{color:var(--red)}
+.issue li.warn{color:var(--amber)}
+.issue li.ok{color:var(--green2)}
+.opts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 18px;font-size:14px}
+.opts label{display:flex;gap:8px;align-items:flex-start;color:var(--ink);font-size:14px}
+.opts input{margin-top:4px}
+.foot-note{font-size:13px;color:var(--mute)}
+.spec{font-size:13px}
+.spec td,.spec th{padding:5px 6px}
+#status{margin-top:14px;font-size:14px}
+#status.busy{color:var(--amber)}
+#status.done{color:var(--green2);font-weight:600}
+#status.err{color:var(--red)}
+details{margin-top:10px}
+summary{cursor:pointer;color:var(--green);font-size:14px}
+code{background:#eef1ec;padding:1px 5px;border-radius:4px;font-size:13px;
+  font-family:"Noto Sans Mono CJK TC",Menlo,monospace}
+@media(max-width:720px){
+  .grid,.opts{grid-template-columns:1fr}
+  .fname{max-width:130px}
+  th,td{padding:6px 4px;font-size:12.5px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>碩士論文檔案檢核與合併系統</h1>
+    <p>中國科技大學　規劃與設計學院｜依學位論文範本格式自動排序、統一版面、產生自動目錄</p>
+  </div>
+</header>
+
+<main>
+
+<section class="card">
+  <h2>步驟一　論文基本資料</h2>
+  <p class="hint">這些欄位用來產生封面與文件內容資訊。未填寫者會以紅字【待補】標示在封面上。</p>
+  <div class="grid">
+    <div>
+      <label for="dept">系所（下拉選擇）</label>
+      <select id="dept">
+        <option value="建築系研究所">建築研究所</option>
+        <option value="室內設計系研究所">室內設計研究所</option>
+      </select>
+    </div>
+    <div>
+      <label for="deptText">封面實際列印字樣（可修改）</label>
+      <input type="text" id="deptText" value="建築系研究所">
+    </div>
+    <div class="full">
+      <label for="titleZh">中文論文題名</label>
+      <input type="text" id="titleZh" placeholder="例：缺工時代下臺灣營建業模板工程工料剖析之研究">
+    </div>
+    <div class="full">
+      <label for="subtitleZh">中文副題名（無則留空）</label>
+      <input type="text" id="subtitleZh" placeholder="例：以住宅為例">
+    </div>
+    <div class="full">
+      <label for="titleEn">英文論文題名</label>
+      <input type="text" id="titleEn" placeholder="English title of the thesis">
+    </div>
+    <div>
+      <label for="student">研究生姓名</label>
+      <input type="text" id="student">
+    </div>
+    <div>
+      <label for="advisor">指導教授姓名</label>
+      <input type="text" id="advisor">
+    </div>
+    <div class="full">
+      <label>封面日期（中華民國）</label>
+      <div class="date-row">
+        <input type="number" id="yy" placeholder="年（如 115）">
+        <input type="number" id="mm" placeholder="月" min="1" max="12">
+        <input type="number" id="dd" placeholder="日" min="1" max="31">
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>步驟二　上傳論文檔案</h2>
+  <p class="hint">可一次選取多個 Word 檔（.docx）。系統會自動判定每個檔案是哪一部分，判定錯誤時請自行於下拉選單更正。目錄、圖目錄、表目錄不必上傳，系統會自動產生。</p>
+  <div id="drop">
+    <b>點此選擇檔案，或將檔案拖曳到這個區域</b>
+    <span>支援 .docx；舊版 .doc 請先在 Word 另存為 .docx</span>
+    <input type="file" id="picker" accept=".docx" multiple hidden>
+  </div>
+  <div id="filesWrap" style="margin-top:16px;display:none">
+    <table id="filesTable">
+      <thead><tr>
+        <th>檔名</th><th>內容判定</th><th>章次</th>
+        <th class="num">段落</th><th class="num">圖說</th><th class="num">表說</th>
+        <th class="num">圖片</th><th>調整</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <h2>步驟三　檢核結果</h2>
+  <p class="hint">排序一律依範本：封面、中文摘要、英文摘要、誌謝、目錄、圖目錄、表目錄、本文各章、參考文獻、附錄。</p>
+  <ul class="order-list" id="orderList"><li><span class="seq">1</span>尚未上傳檔案</li></ul>
+  <div id="issuesWrap" style="margin-top:16px"></div>
+</section>
+
+<section class="card">
+  <h2>步驟四　產生合併檔案</h2>
+  <div class="opts">
+    <label><input type="checkbox" id="optOdd" checked>
+      <span>各章與各前置部分由奇數頁起（雙面列印，Word 會自動補空白頁）</span></label>
+    <label><input type="checkbox" id="optRev" checked>
+      <span>接受並清除所有修訂標記與註解</span></label>
+    <label><input type="checkbox" id="optIndent" checked>
+      <span>內文統一首行縮排二字元</span></label>
+    <label><input type="checkbox" id="optEmpty">
+      <span>刪除多餘空白段落</span></label>
+    <label><input type="checkbox" id="optTableSz">
+      <span>表格內小於 12pt 的文字也放大為 12pt（可能使表格超出版面寬度）</span></label>
+    <label style="align-items:center">
+      <span style="flex:1">表格內段落行距（內文維持 1.5 倍）</span>
+      <select id="optTblLine" style="width:110px">
+        <option value="240" selected>1.0 倍</option>
+        <option value="276">1.15 倍</option>
+        <option value="300">1.25 倍</option>
+      </select>
+    </label>
+  </div>
+  <p style="margin:18px 0 0">
+    <button class="primary" id="go" disabled>檢核並產生合併檔案</button>
+  </p>
+  <div id="status"></div>
+</section>
+
+<section class="card">
+  <h2>產生後必做的一個動作</h2>
+  <p style="margin:0 0 8px">用 Word 開啟下載的檔案時，會跳出「是否更新文件中的功能變數？」，請按<b>「是」</b>。目錄、圖目錄、表目錄與頁碼會在這一步自動填入。</p>
+  <p class="foot-note" style="margin:0">若未跳出詢問，請按 <code>Ctrl + A</code> 全選後按 <code>F9</code>，選擇「更新整個目錄」。三個目錄都是 Word 的自動目錄欄位，日後內容增刪只要重按 F9 即可更新，不需手動修改頁碼。</p>
+  <details>
+    <summary>系統套用的版面與格式規格（取自學位論文範本）</summary>
+    <table class="spec">
+      <tr><th>紙張與邊界</th><td>A4；上下 2.54 cm，左右 3.17 cm；頁首 1.5 cm，頁尾 1.75 cm</td></tr>
+      <tr><th>字型</th><td>中文 標楷體、英文與數字 Times New Roman（全文一致）</td></tr>
+      <tr><th>封面</th><td>校名、系所、學位別 14pt 粗體置中；中文題名 16pt 粗體；英文題名、研究生、指導教授、日期 14pt 粗體</td></tr>
+      <tr><th>章標題</th><td>18pt 粗體置中（第 X 章、目錄、圖目錄、表目錄、參考文獻、附錄）</td></tr>
+      <tr><th>前置標題</th><td>16pt 粗體置中（中文摘要、英文摘要、誌謝）</td></tr>
+      <tr><th>節標題</th><td>x.x 為 14pt 粗體；x.x.x 為 12pt 粗體</td></tr>
+      <tr><th>內文</th><td>12pt、行距 1.5 倍、兩端對齊、首行縮排二字元</td></tr>
+      <tr><th>圖說／表說</th><td>12pt；圖說置中並置於圖下方，表說靠左並置於表上方</td></tr>
+      <tr><th>表格</th><td>寬度不超過版面 8306 twips（約 14.7 cm）；表格縮排歸零；表內行距 1.0 倍，字級保留原值但不小於 8pt</td></tr>
+      <tr><th>頁碼</th><td>頁尾置中，僅頁碼數字，Times New Roman；封面不編頁碼；前置部分以 I、II、III 編碼；本文自第 1 頁重新起算</td></tr>
+    </table>
+  </details>
+  <details>
+    <summary>自動圖目錄、表目錄的必要條件</summary>
+    <p class="foot-note" style="margin:8px 0 0">系統以段落開頭是否為「圖 1-1」「表 2-3」這類編號判定圖說與表說，並分別套用「圖說」「表說」樣式，自動目錄即據此產生。因此圖說與表說必須各自獨立成一段，且編號在最前面。一行同時寫兩個圖號（例如「圖2-3 模板材料　圖2-4 模板裁切」）時，自動圖目錄只會列出第一筆，檢核結果會提醒。</p>
+  </details>
+</section>
+
+<section class="card">
+  <h2>處理方式說明</h2>
+  <ul class="issue" style="padding-left:20px">
+    <li>所有上傳檔案的字型、字級、行距、對齊、縮排一律改為範本規格，原檔的版面設定不會被沿用。</li>
+    <li>圖片、表格、清單編號會完整保留；Word 的交互參照欄位會轉為固定文字，避免合併後出現錯誤訊息。</li>
+    <li>表格一律收斂在版面寬度內：歸零表格縮排、依比例縮放各欄寬度並改為固定版面配置，不會超出左右邊界。</li>
+    <li>表格內段落行距預設 1.0 倍（可在步驟四改為 1.15 或 1.25 倍），內文維持 1.5 倍。</li>
+    <li>圖說與表說若原本被套上項目符號或自動編號，會一併移除，只留「圖 1-1」「表 2-5」這類編號文字。</li>
+    <li>腳註、尾註與註解不會併入，數量會顯示在檢核結果中，請改以文中引註方式處理。</li>
+    <li>圖表物件、方程式物件與圖表連結（chart）無法併入時會列入檢核結果，請先在原檔轉為圖片。</li>
+    <li>全部處理都在您的瀏覽器內完成，檔案不會上傳到任何伺服器。</li>
+  </ul>
+</section>
+
+<p class="foot-note" style="text-align:center">中國科技大學　規劃與設計學院</p>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+/* =====================================================================
+   中國科技大學 規劃與設計學院
+   碩士論文檔案檢核與合併核心（純前端，依附件範本格式）
+   相依：JSZip
+   ===================================================================== */
+(function (global) {
+  'use strict';
+
+  /* ---------- 範本格式常數（由附件 docx 萃取） ---------- */
+  var FMT = {
+    pgW: 11906, pgH: 16838,              // A4
+    mTop: 1440, mBottom: 1440,           // 2.54 cm
+    mLeft: 1800, mRight: 1800,           // 3.17 cm
+    header: 851, footer: 992,
+    linePitch: 360,
+    line: 360,                           // 1.5 倍行高
+    szBody: 24,                          // 12 pt
+    szH3: 24,                            // 12 pt 粗體
+    szH2: 28,                            // 14 pt 粗體
+    szFront: 32,                         // 16 pt 粗體（摘要、誌謝）
+    szH1: 36,                            // 18 pt 粗體（章、目錄、參考文獻、附錄）
+    szCoverTitle: 32,                    // 16 pt 封面中文題名
+    szCoverLine: 28,                     // 14 pt 封面其餘
+    indFirstChars: 200, indFirst: 480,   // 首行縮排 2 字元
+    tabToc: 8306,                        // 版面寬度 = 11906 - 1800 - 1800
+    textW: 8306,                         // 表格可用的最大寬度
+    tableLine: 240,                      // 表格內段落預設行距 1.0 倍
+    redFlag: 'EE0000'
+  };
+
+  var DOC_OPEN = '<w:document xmlns:wpc="http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas" xmlns:cx="http://schemas.microsoft.com/office/drawing/2014/chartex" xmlns:cx1="http://schemas.microsoft.com/office/drawing/2015/9/8/chartex" xmlns:cx2="http://schemas.microsoft.com/office/drawing/2015/10/21/chartex" xmlns:cx3="http://schemas.microsoft.com/office/drawing/2016/5/9/chartex" xmlns:cx4="http://schemas.microsoft.com/office/drawing/2016/5/10/chartex" xmlns:cx5="http://schemas.microsoft.com/office/drawing/2016/5/11/chartex" xmlns:cx6="http://schemas.microsoft.com/office/drawing/2016/5/12/chartex" xmlns:cx7="http://schemas.microsoft.com/office/drawing/2016/5/13/chartex" xmlns:cx8="http://schemas.microsoft.com/office/drawing/2016/5/14/chartex" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:aink="http://schemas.microsoft.com/office/drawing/2016/ink" xmlns:am3d="http://schemas.microsoft.com/office/drawing/2017/model3d" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:oel="http://schemas.microsoft.com/office/2019/extlst" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:w16cex="http://schemas.microsoft.com/office/word/2018/wordml/cex" xmlns:w16cid="http://schemas.microsoft.com/office/word/2016/wordml/cid" xmlns:w16="http://schemas.microsoft.com/office/word/2018/wordml" xmlns:w16du="http://schemas.microsoft.com/office/word/2023/wordml/word16du" xmlns:w16sdtdh="http://schemas.microsoft.com/office/word/2020/wordml/sdtdatahash" xmlns:w16sdtfl="http://schemas.microsoft.com/office/word/2024/wordml/sdtformatlock" xmlns:w16se="http://schemas.microsoft.com/office/word/2015/wordml/symex" xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" xmlns:wpi="http://schemas.microsoft.com/office/word/2010/wordprocessingInk" xmlns:wne="http://schemas.microsoft.com/office/word/2006/wordml" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" mc:Ignorable="w14 w15 w16se w16cid w16 w16cex w16sdtdh w16sdtfl w16du wp14">';
+
+  var RFONTS = '<w:rFonts w:ascii="Times New Roman" w:eastAsia="標楷體" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>';
+
+  /* 完整命名空間宣告字串（供 numbering.xml、styles.xml 使用） */
+  var NSDECL = DOC_OPEN.replace(/^<w:document/, '').replace(/>$/, '');
+
+  /* ---------- 小工具 ---------- */
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+  function parser() {
+    if (typeof DOMParser === 'undefined') throw new Error('缺少 DOMParser');
+    return new DOMParser();
+  }
+  function serialize(node) { return new XMLSerializer().serializeToString(node); }
+  function tags(root, name) {
+    var out = [], l = root.getElementsByTagName(name);
+    for (var i = 0; i < l.length; i++) out.push(l[i]);
+    return out;
+  }
+  function textOf(el) {
+    var t = tags(el, 'w:t'), s = '';
+    for (var i = 0; i < t.length; i++) s += (t[i].textContent || '');
+    return s;
+  }
+  function kids(el) {
+    var out = [], n = el.firstChild;
+    while (n) { if (n.nodeType === 1) out.push(n); n = n.nextSibling; }
+    return out;
+  }
+  function drop(el) { if (el && el.parentNode) el.parentNode.removeChild(el); }
+  function unwrap(el) {
+    if (!el || !el.parentNode) return;
+    var p = el.parentNode, n;
+    while ((n = el.firstChild)) p.insertBefore(n, el);
+    p.removeChild(el);
+  }
+
+  /* ---------- 中文數字 ---------- */
+  var CN = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
+  function cn2num(s) {
+    if (!s) return null;
+    if (s.length === 1) return CN[s] || null;
+    if (s[0] === '十') return 10 + (CN[s[1]] || 0);
+    if (s[1] === '十') return CN[s[0]] * 10 + (CN[s[2]] || 0);
+    return CN[s[0]] || null;
+  }
+
+  /* ---------- 分類規則 ---------- */
+  var RE = {
+    chap: /^第\s*([一二三四五六七八九十]+)\s*章/,
+    sec: /^(\d{1,2})\.(\d{1,2})(?!\s*\.\s*\d)/,
+    sub: /^(\d{1,2})\.(\d{1,2})\.(\d{1,2})/,
+    fig: /^圖\s*(\d{1,2})\s*[-–—]\s*(\d{1,3})/,
+    tab: /^表\s*(\d{1,2})\s*[-–—]\s*(\d{1,3})/,
+    frontZh: /^(中文)?摘\s*要/,
+    frontEn: /^(英文摘要|Abstract|ABSTRACT)/,
+    ack: /^(誌\s*謝|謝\s*誌|致\s*謝|謝\s*辭)/,
+    ref: /^(參\s*考\s*文\s*獻|References|REFERENCES|Bibliography)/,
+    app: /^附\s*錄/,
+    toc: /^(目\s*錄|圖\s*目\s*錄|表\s*目\s*錄)/
+  };
+
+  /* =====================================================================
+     1. 讀取與解析單一 docx
+     ===================================================================== */
+  function readDocx(zip) {
+    return Promise.all([
+      zip.file('word/document.xml').async('string'),
+      zip.file('word/_rels/document.xml.rels') ? zip.file('word/_rels/document.xml.rels').async('string') : Promise.resolve(''),
+      zip.file('word/numbering.xml') ? zip.file('word/numbering.xml').async('string') : Promise.resolve('')
+    ]).then(function (r) {
+      return { documentXml: r[0], relsXml: r[1], numberingXml: r[2], zip: zip };
+    });
+  }
+
+  function parseRels(relsXml) {
+    var map = {};
+    if (!relsXml) return map;
+    var re = /<Relationship\b([^>]*)\/>/g, m;
+    while ((m = re.exec(relsXml))) {
+      var a = m[1];
+      var id = (a.match(/Id="([^"]+)"/) || [])[1];
+      var ty = (a.match(/Type="([^"]+)"/) || [])[1] || '';
+      var tg = (a.match(/Target="([^"]+)"/) || [])[1] || '';
+      var md = (a.match(/TargetMode="([^"]+)"/) || [])[1] || '';
+      if (id) map[id] = { type: ty.split('/').pop(), target: tg, mode: md };
+    }
+    return map;
+  }
+
+  /* =====================================================================
+     2. 正規化：套上範本格式
+     ===================================================================== */
+  function classifyParagraph(p) {
+    var txt = textOf(p).replace(/\u3000/g, ' ').trim();
+    var hasImg = tags(p, 'w:drawing').length > 0 || tags(p, 'v:imagedata').length > 0 ||
+      tags(p, 'w:pict').length > 0;
+    var numPr = tags(p, 'w:numPr')[0] || null;
+    var kind;
+    if (!txt && hasImg) kind = 'figure';
+    else if (!txt) kind = 'empty';
+    else if (RE.chap.test(txt) && txt.length < 40) kind = 'h1';
+    else if (RE.ref.test(txt) && txt.length < 20) kind = 'h1';
+    else if (RE.app.test(txt) && txt.length < 40) kind = 'h1';
+    else if (RE.toc.test(txt) && txt.length < 12) kind = 'h1';
+    else if ((RE.frontZh.test(txt) || RE.frontEn.test(txt) || RE.ack.test(txt)) && txt.length < 14) kind = 'front';
+    else if (RE.sub.test(txt)) kind = 'h3';
+    else if (RE.sec.test(txt) && txt.length < 60) kind = 'h2';
+    else if (RE.fig.test(txt)) kind = 'figcap';
+    else if (RE.tab.test(txt)) kind = 'tabcap';
+    else kind = 'body';
+    var pPr = kids(p).filter(function (c) { return c.tagName === 'w:pPr'; })[0];
+    var origJc = null;
+    if (pPr) {
+      var j = kids(pPr).filter(function (c) { return c.tagName === 'w:jc'; })[0];
+      if (j) origJc = j.getAttribute('w:val');
+    }
+    return { kind: kind, text: txt, hasImg: hasImg, numPr: numPr, origJc: origJc };
+  }
+
+  var KINDFMT = {
+    tcell: { style: null, sz: FMT.szBody, b: false, jc: null, keepJc: true },
+    h1: { style: 'Heading1', sz: FMT.szH1, b: true, jc: 'center' },
+    front: { style: 'FrontTitle', sz: FMT.szFront, b: true, jc: 'center' },
+    h2: { style: 'Heading2', sz: FMT.szH2, b: true, jc: 'both' },
+    h3: { style: 'Heading3', sz: FMT.szH3, b: true, jc: null },
+    figcap: { style: 'FigCap', sz: FMT.szBody, b: false, jc: 'center' },
+    tabcap: { style: 'TabCap', sz: FMT.szBody, b: false, jc: null },
+    figure: { style: null, sz: FMT.szBody, b: false, jc: 'center' },
+    body: { style: null, sz: FMT.szBody, b: false, jc: 'both', indent: true },
+    empty: { style: null, sz: FMT.szBody, b: false, jc: null }
+  };
+
+  function buildPPr(doc, info, opts) {
+    var f = KINDFMT[info.kind];
+    var pPr = doc.createElement('w:pPr');
+    function add(name, attrs) {
+      var e = doc.createElement(name);
+      if (attrs) for (var k in attrs) e.setAttribute(k, attrs[k]);
+      pPr.appendChild(e);
+      return e;
+    }
+    // 圖說與表說不套用清單編號，避免說明文字前出現項目符號
+    if (info.kind === 'figcap' || info.kind === 'tabcap') info.numPr = null;
+    if (info.numPr) add('w:pStyle', { 'w:val': 'ListParagraph' });
+    else if (f.style) add('w:pStyle', { 'w:val': f.style });
+    if (info.numPr) pPr.appendChild(info.numPr.cloneNode(true));
+    var ln = (info.kind === 'tcell')
+      ? ((opts && opts.tableLine) || FMT.tableLine) : FMT.line;
+    add('w:spacing', { 'w:line': String(ln), 'w:lineRule': 'auto' });
+    if (info.numPr) {
+      add('w:ind', { 'w:leftChars': '0' });
+      add('w:contextualSpacing');
+    } else if (f.indent && opts.indentBody) {
+      add('w:ind', { 'w:firstLineChars': String(FMT.indFirstChars), 'w:firstLine': String(FMT.indFirst) });
+    }
+    if (info.kind === 'h1' || info.kind === 'front') add('w:keepNext');
+    if (f.jc) add('w:jc', { 'w:val': f.jc });
+    else if (f.keepJc && info.origJc) add('w:jc', { 'w:val': info.origJc });
+    else if (info.numPr) add('w:jc', { 'w:val': 'both' });
+    return pPr;
+  }
+
+  var KEEP_RPR = ['w:b', 'w:bCs', 'w:i', 'w:iCs', 'w:u', 'w:strike', 'w:vertAlign',
+    'w:color', 'w:highlight', 'w:caps', 'w:smallCaps', 'w:spacing', 'w:position'];
+
+  function buildRPr(doc, oldRPr, info, opts) {
+    var f = KINDFMT[info.kind];
+    var useSz = f.sz;
+    if (info.kind === 'tcell' && opts && opts.tableKeepSize !== false && oldRPr) {
+      var os = kids(oldRPr).filter(function (c) { return c.tagName === 'w:sz'; })[0];
+      var v = os ? parseInt(os.getAttribute('w:val') || '0', 10) : 0;
+      if (v >= 16 && v < FMT.szBody) useSz = v;   // 表格允許 8pt 以上的原字級
+    }
+    var rPr = doc.createElement('w:rPr');
+    var fonts = parser().parseFromString('<root xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' + RFONTS + '</root>', 'application/xml');
+    rPr.appendChild(doc.importNode(fonts.documentElement.firstChild, true));
+    var bolded = false;
+    if (oldRPr) {
+      kids(oldRPr).forEach(function (c) {
+        if (KEEP_RPR.indexOf(c.tagName) >= 0) {
+          if (c.tagName === 'w:b' || c.tagName === 'w:bCs') bolded = true;
+          if (f.b && (c.tagName === 'w:b' || c.tagName === 'w:bCs')) return;
+          rPr.appendChild(c.cloneNode(true));
+        }
+      });
+    }
+    if (f.b) {
+      rPr.appendChild(doc.createElement('w:b'));
+      rPr.appendChild(doc.createElement('w:bCs'));
+    }
+    var sz = doc.createElement('w:sz'); sz.setAttribute('w:val', String(useSz)); rPr.appendChild(sz);
+    var szCs = doc.createElement('w:szCs'); szCs.setAttribute('w:val', String(useSz)); rPr.appendChild(szCs);
+    return rPr;
+  }
+
+  var RUN_KEEP = ['w:t', 'w:br', 'w:tab', 'w:drawing', 'w:pict', 'w:noBreakHyphen',
+    'w:sym', 'w:softHyphen', 'w:cr', 'w:object', 'mc:AlternateContent'];
+
+  function normalizeRun(doc, r, info, stats, opts) {
+    var oldRPr = null, content = [];
+    kids(r).forEach(function (c) {
+      if (c.tagName === 'w:rPr') { oldRPr = c; return; }
+      if (c.tagName === 'w:footnoteReference' || c.tagName === 'w:endnoteReference') { stats.notes++; return; }
+      if (c.tagName === 'w:commentReference') { stats.comments++; return; }
+      if (c.tagName === 'w:fldChar' || c.tagName === 'w:instrText') { stats.fields++; return; }
+      if (RUN_KEEP.indexOf(c.tagName) >= 0) content.push(c);
+    });
+    if (!content.length) return null;
+    var nr = doc.createElement('w:r');
+    nr.appendChild(buildRPr(doc, oldRPr, info, opts));
+    content.forEach(function (c) { nr.appendChild(c.cloneNode(true)); });
+    return nr;
+  }
+
+  function normalizeParagraph(doc, p, opts, stats, forcedKind) {
+    var info = classifyParagraph(p);
+    if (forcedKind) info.kind = forcedKind;
+    var np = doc.createElement('w:p');
+    np.appendChild(buildPPr(doc, info, opts));
+    kids(p).forEach(function (c) {
+      if (c.tagName === 'w:pPr') return;
+      if (c.tagName === 'w:r') {
+        var nr = normalizeRun(doc, c, info, stats, opts);
+        if (nr) np.appendChild(nr);
+      } else if (c.tagName === 'w:hyperlink') {
+        var h = c.cloneNode(true), done = [];
+        tags(h, 'w:r').forEach(function (rr) {
+          var nr2 = normalizeRun(doc, rr, info, stats, opts);
+          if (nr2) done.push(nr2);
+        });
+        while (h.firstChild) h.removeChild(h.firstChild);
+        done.forEach(function (d) { h.appendChild(d); });
+        if (done.length) np.appendChild(h);
+      } else if (c.tagName === 'm:oMath' || c.tagName === 'm:oMathPara') {
+        np.appendChild(c.cloneNode(true));
+      }
+    });
+    return { p: np, info: info };
+  }
+
+  /* 將單一表格收斂在版面寬度內：歸零表格縮排、依比例縮放欄寬 */
+  function fitTable(doc, tbl, maxW, stats) {
+    var tblPr = kids(tbl).filter(function (c) { return c.tagName === 'w:tblPr'; })[0];
+    if (!tblPr) {
+      tblPr = doc.createElement('w:tblPr');
+      tbl.insertBefore(tblPr, tbl.firstChild);
+    }
+    kids(tblPr).forEach(function (c) {
+      if (c.tagName === 'w:tblInd' || c.tagName === 'w:tblW' ||
+          c.tagName === 'w:tblLayout') drop(c);
+    });
+    var grid = kids(tbl).filter(function (c) { return c.tagName === 'w:tblGrid'; })[0];
+    var cols = grid ? kids(grid).filter(function (c) { return c.tagName === 'w:gridCol'; }) : [];
+    var total = 0;
+    cols.forEach(function (c) { total += parseInt(c.getAttribute('w:w') || '0', 10); });
+
+    var rows = kids(tbl).filter(function (c) { return c.tagName === 'w:tr'; });
+    function cellWidths() {
+      var out = [];
+      rows.forEach(function (tr) {
+        kids(tr).filter(function (c) { return c.tagName === 'w:tc'; }).forEach(function (tc) {
+          var tcPr = kids(tc).filter(function (c) { return c.tagName === 'w:tcPr'; })[0];
+          if (!tcPr) return;
+          var w = kids(tcPr).filter(function (c) { return c.tagName === 'w:tcW'; })[0];
+          if (w && (w.getAttribute('w:type') || 'dxa') === 'dxa') out.push(w);
+        });
+      });
+      return out;
+    }
+    if (!total) {
+      // 沒有明確欄寬時，以列中欄數平均分配
+      var n = 0;
+      rows.forEach(function (tr) {
+        n = Math.max(n, kids(tr).filter(function (c) { return c.tagName === 'w:tc'; }).length);
+      });
+      if (n && grid) {
+        cols.forEach(function (c) { c.setAttribute('w:w', String(Math.floor(maxW / n))); });
+        total = maxW;
+      }
+    }
+    if (total > maxW) {
+      var k = maxW / total;
+      cols.forEach(function (c) {
+        c.setAttribute('w:w', String(Math.max(360, Math.floor(parseInt(c.getAttribute('w:w') || '0', 10) * k))));
+      });
+      cellWidths().forEach(function (w) {
+        w.setAttribute('w:w', String(Math.max(360, Math.floor(parseInt(w.getAttribute('w:w') || '0', 10) * k))));
+      });
+      total = 0;
+      cols.forEach(function (c) { total += parseInt(c.getAttribute('w:w') || '0', 10); });
+      if (stats) stats.tablesFitted++;
+    }
+    var tw = doc.createElement('w:tblW');
+    tw.setAttribute('w:w', String(total || maxW));
+    tw.setAttribute('w:type', 'dxa');
+    tblPr.appendChild(tw);
+    var ly = doc.createElement('w:tblLayout');
+    ly.setAttribute('w:type', 'fixed');
+    tblPr.appendChild(ly);
+    var ti = doc.createElement('w:tblInd');
+    ti.setAttribute('w:w', '0');
+    ti.setAttribute('w:type', 'dxa');
+    tblPr.insertBefore(ti, tw);
+  }
+
+  function normalizeTable(doc, tbl, opts, stats) {
+    var nt = tbl.cloneNode(true);
+    tags(nt, 'w:p').forEach(function (p) {
+      var res = normalizeParagraph(doc, p,
+        { indentBody: false, tableKeepSize: opts.tableKeepSize, tableLine: opts.tableLine },
+        stats, 'tcell');
+      if (p.parentNode) p.parentNode.replaceChild(res.p, p);
+    });
+    var maxW = FMT.textW;
+    fitTable(doc, nt, maxW, stats);
+    tags(nt, 'w:tbl').forEach(function (inner) { fitTable(doc, inner, maxW, stats); });
+    return nt;
+  }
+
+  /* ---------- 關聯（圖片／超連結）重新對應 ---------- */
+  function remapRelations(doc, root, relMap, fileIdx, collected, stats) {
+    var all = tags(root, '*');
+    var toRemove = [];
+    all.forEach(function (el) {
+      if (!el.attributes) return;
+      for (var i = 0; i < el.attributes.length; i++) {
+        var at = el.attributes[i];
+        if (!/^r:/.test(at.name)) continue;
+        if (!/^rId\d+$/.test(at.value)) continue;
+        var rel = relMap[at.value];
+        if (rel && rel.type === 'image' && rel.mode !== 'External') {
+          var key = fileIdx + '|' + rel.target;
+          if (!collected.media[key]) {
+            var ext = (rel.target.split('.').pop() || 'png').toLowerCase();
+            collected.seq++;
+            collected.media[key] = {
+              newName: 'media/img' + collected.seq + '.' + ext,
+              source: rel.target, fileIdx: fileIdx, ext: ext,
+              relId: 'rIdM' + collected.seq
+            };
+          }
+          el.setAttribute(at.name, collected.media[key].relId);
+        } else if (rel && rel.type === 'hyperlink') {
+          var hk = fileIdx + '|' + rel.target;
+          if (!collected.links[hk]) {
+            collected.seq++;
+            collected.links[hk] = { target: rel.target, relId: 'rIdL' + collected.seq };
+          }
+          el.setAttribute(at.name, collected.links[hk].relId);
+        } else {
+          toRemove.push(el);
+        }
+      }
+    });
+    toRemove.forEach(function (el) {
+      var n = el, hit = null;
+      while (n && n.tagName !== 'w:p') {
+        if (['w:drawing', 'w:pict', 'w:object', 'w:hyperlink'].indexOf(n.tagName) >= 0) hit = n;
+        n = n.parentNode;
+      }
+      if (hit) {
+        if (hit.tagName === 'w:hyperlink') unwrap(hit);
+        else { drop(hit); stats.dropped++; }
+      }
+    });
+  }
+
+  /* ---------- 編號（清單）重新對應 ---------- */
+  function remapNumbering(doc, root, fileIdx, numStore, numberingXml) {
+    var base = (fileIdx + 1) * 1000;
+    var used = {};
+    tags(root, 'w:numId').forEach(function (n) {
+      var v = n.getAttribute('w:val');
+      if (!v) return;
+      used[v] = true;
+      n.setAttribute('w:val', String(base + parseInt(v, 10)));
+    });
+    if (!numberingXml || !Object.keys(used).length) return;
+    var absRe = /<w:abstractNum\b[\s\S]*?<\/w:abstractNum>/g, m;
+    while ((m = absRe.exec(numberingXml))) {
+      var blk = m[0];
+      var id = (blk.match(/w:abstractNumId="(\d+)"/) || [])[1];
+      if (id == null) continue;
+      blk = blk.replace(/w:abstractNumId="(\d+)"/, 'w:abstractNumId="' + (base + parseInt(id, 10)) + '"');
+      blk = blk.replace(/<w:lvlPicBulletId[^>]*\/>/g, '');
+      blk = blk.replace(/<w:numStyleLink[^>]*\/>/g, '');
+      blk = blk.replace(/<w:styleLink[^>]*\/>/g, '');
+      blk = blk.replace(/<w:pStyle[^>]*\/>/g, '');
+      numStore.abs.push(blk);
+    }
+    var numRe = /<w:num\b[\s\S]*?<\/w:num>/g;
+    while ((m = numRe.exec(numberingXml))) {
+      var b2 = m[0];
+      var nid = (b2.match(/w:numId="(\d+)"/) || [])[1];
+      if (nid == null || !used[nid]) continue;
+      b2 = b2.replace(/w:numId="(\d+)"/, 'w:numId="' + (base + parseInt(nid, 10)) + '"');
+      b2 = b2.replace(/(<w:abstractNumId w:val=")(\d+)(")/, function (s, a, d, c) {
+        return a + (base + parseInt(d, 10)) + c;
+      });
+      numStore.num.push(b2);
+    }
+  }
+
+  /* ---------- 單一檔案 → 正規化後的 body 片段 ---------- */
+  function processFile(file, fileIdx, opts, collected, numStore) {
+    var stats = { paras: 0, figs: 0, tabs: 0, tables: 0, notes: 0, comments: 0, dropped: 0, images: 0, fields: 0, tablesFitted: 0 };
+    var dom = parser().parseFromString(file.documentXml, 'application/xml');
+    var body = tags(dom, 'w:body')[0];
+    if (!body) throw new Error('檔案缺少 w:body');
+
+    if (opts.stripRevisions) {
+      tags(body, 'w:del').forEach(drop);
+      tags(body, 'w:moveFrom').forEach(drop);
+      tags(body, 'w:ins').slice().forEach(unwrap);
+      tags(body, 'w:moveTo').slice().forEach(unwrap);
+    }
+    tags(body, 'w:commentRangeStart').forEach(drop);
+    tags(body, 'w:commentRangeEnd').forEach(drop);
+    tags(body, 'w:proofErr').forEach(drop);
+    tags(body, 'w:lastRenderedPageBreak').forEach(drop);
+    tags(body, 'w:fldSimple').slice().reverse().forEach(unwrap);
+    tags(body, 'w:bookmarkStart').forEach(drop);
+    tags(body, 'w:bookmarkEnd').forEach(drop);
+    tags(body, 'w:sdt').slice().reverse().forEach(function (sdt) {
+      var cont = null;
+      kids(sdt).forEach(function (c) { if (c.tagName === 'w:sdtContent') cont = c; });
+      if (!cont) { drop(sdt); return; }
+      var p = sdt.parentNode, n;
+      while ((n = cont.firstChild)) p.insertBefore(n, sdt);
+      p.removeChild(sdt);
+    });
+
+    var relMap = parseRels(file.relsXml);
+    remapRelations(dom, body, relMap, fileIdx, collected, stats);
+    remapNumbering(dom, body, fileIdx, numStore, file.numberingXml);
+
+    var out = [], outline = [], figs = [], tbls = [], fontSet = {}, smallRuns = 0;
+
+    // 原檔字體／字級盤點（檢核報告用）
+    tags(body, 'w:rFonts').forEach(function (f) {
+      ['w:eastAsia', 'w:ascii', 'w:hAnsi'].forEach(function (a) {
+        var v = f.getAttribute(a);
+        if (v) fontSet[v] = (fontSet[v] || 0) + 1;
+      });
+    });
+    tags(body, 'w:sz').forEach(function (s) {
+      var v = parseInt(s.getAttribute('w:val') || '0', 10);
+      if (v && v < FMT.szBody) smallRuns++;
+    });
+
+    kids(body).forEach(function (el) {
+      if (el.tagName === 'w:sectPr') return;
+      if (el.tagName === 'w:p') {
+        var res = normalizeParagraph(dom, el, opts, stats);
+        var k = res.info.kind, t = res.info.text;
+        if (k === 'empty' && opts.dropEmpty && !res.info.hasImg) return;
+        stats.paras++;
+        if (k === 'figcap') { stats.figs++; figs.push(t); }
+        if (k === 'tabcap') { stats.tabs++; tbls.push(t); }
+        if (res.info.hasImg) stats.images++;
+        if (['h1', 'h2', 'h3', 'front'].indexOf(k) >= 0) outline.push({ kind: k, text: t });
+        out.push(serialize(res.p));
+      } else if (el.tagName === 'w:tbl') {
+        stats.tables++;
+        out.push(serialize(normalizeTable(dom, el, opts, stats)));
+      }
+    });
+
+    return { xml: out, stats: stats, outline: outline, figs: figs, tbls: tbls,
+             fonts: fontSet, smallRuns: smallRuns };
+  }
+
+  /* =====================================================================
+     3. 角色自動判定
+     ===================================================================== */
+  function detectRole(plainText, fileName) {
+    var head = plainText.replace(/\s+/g, ' ').slice(0, 400);
+    var nm = fileName || '';
+    function has(re) { return re.test(head) || re.test(nm); }
+    if (/^\s*(中文)?摘\s*要/.test(plainText.trim()) || has(/中文摘要/)) return { role: 'abs_zh' };
+    if (has(/英文摘要|Abstract/)) return { role: 'abs_en' };
+    if (has(/誌\s*謝|謝\s*誌|致\s*謝/)) return { role: 'ack' };
+    if (has(/參\s*考\s*文\s*獻|References/)) return { role: 'ref' };
+    if (has(/附\s*錄/)) return { role: 'app' };
+    if (has(/圖\s*目\s*錄|表\s*目\s*錄|目\s*錄/)) return { role: 'toc_src' };
+    var m = plainText.match(/第\s*([一二三四五六七八九十]+)\s*章/) || nm.match(/第\s*([一二三四五六七八九十]+)\s*章/);
+    if (m) return { role: 'ch', num: cn2num(m[1]) };
+    var m2 = nm.match(/(?:ch|chapter|章)\s*0*(\d{1,2})/i);
+    if (m2) return { role: 'ch', num: parseInt(m2[1], 10) };
+    return { role: 'ch', num: null };
+  }
+
+  /* =====================================================================
+     4. 產生封面、目錄欄位、缺漏佔位
+     ===================================================================== */
+  function P(runs, o) {
+    o = o || {};
+    var pPr = '<w:pPr>' +
+      (o.style ? '<w:pStyle w:val="' + o.style + '"/>' : '') +
+      (o.snap ? '<w:snapToGrid w:val="0"/>' : '') +
+      (o.spacing === false ? '<w:spacing w:line="240" w:lineRule="auto"/>'
+        : '<w:spacing w:line="' + FMT.line + '" w:lineRule="auto"/>') +
+      (o.indent ? '<w:ind w:firstLineChars="' + FMT.indFirstChars + '" w:firstLine="' + FMT.indFirst + '"/>' : '') +
+      (o.keepNext ? '<w:keepNext/>' : '') +
+      (o.jc ? '<w:jc w:val="' + o.jc + '"/>' : '') +
+      (o.sz ? '<w:rPr>' + RFONTS + (o.b ? '<w:b/><w:bCs/>' : '') +
+        '<w:sz w:val="' + o.sz + '"/><w:szCs w:val="' + o.sz + '"/></w:rPr>' : '') +
+      '</w:pPr>';
+    return '<w:p>' + pPr + runs + '</w:p>';
+  }
+  function R(text, o) {
+    o = o || {};
+    return '<w:r><w:rPr>' + RFONTS +
+      (o.b ? '<w:b/><w:bCs/>' : '') +
+      (o.color ? '<w:color w:val="' + o.color + '"/>' : '') +
+      '<w:sz w:val="' + (o.sz || FMT.szBody) + '"/><w:szCs w:val="' + (o.sz || FMT.szBody) + '"/>' +
+      '</w:rPr><w:t xml:space="preserve">' + esc(text) + '</w:t></w:r>';
+  }
+  function blank(sz, snap) { return P('', { sz: sz, snap: snap, spacing: false, b: true }); }
+
+  function coverXml(m) {
+    var out = [], i;
+    // 題名過長換行時，自動扣減封面中段空行，使日期仍落在同一頁
+    var zhLines = Math.ceil((m.titleZh || '').length / 25) || 1;
+    var enLines = Math.ceil((m.titleEn || '').length / 62) || 1;
+    for (i = 0; i < 5; i++) out.push(blank(FMT.szCoverLine, true));
+    ['中國科技大學', m.dept, '碩士學位論文'].forEach(function (t) {
+      out.push(P(R(t, { b: true, sz: FMT.szCoverLine }), { snap: true, jc: 'center', spacing: false }));
+    });
+    for (i = 0; i < 5; i++) out.push(blank(FMT.szCoverLine, true));
+    out.push(P(R(m.titleZh || '【待補】中文論文題名', { b: true, sz: FMT.szCoverTitle }), { snap: true, jc: 'center', spacing: false }));
+    if (m.subtitleZh) out.push(P(R(m.subtitleZh, { b: true, sz: FMT.szCoverTitle }), { snap: true, jc: 'center', spacing: false }));
+    out.push(blank(FMT.szCoverLine, true));
+    out.push(P(R(m.titleEn || '【待補】English Title', { b: true, sz: FMT.szCoverLine }), { snap: true, jc: 'center', spacing: false }));
+    var pad = (m.subtitleZh ? 17 : 18) - (zhLines - 1) - (enLines - 1);
+    if (pad < 4) pad = 4;
+    for (i = 0; i < pad; i++) out.push(blank(FMT.szCoverLine, true));
+    out.push(P(R('研 究 生：' + (m.student || '【待補】'), { b: true, sz: FMT.szCoverLine }), { snap: true, jc: 'center', spacing: false }));
+    out.push(P(R('指導教授：' + (m.advisor || '【待補】'), { b: true, sz: FMT.szCoverLine }), { snap: true, jc: 'center', spacing: false }));
+    out.push(blank(FMT.szCoverLine, true));
+    out.push(blank(FMT.szCoverLine, true));
+    out.push(P(R('中華民國' + (m.y || '○○○') + '年' + (m.mo || '○') + '月' + (m.d || '○') + '日',
+      { b: true, sz: FMT.szCoverLine }), { snap: true, jc: 'center', spacing: false }));
+    out.push(blank(FMT.szCoverLine, true));
+    out.push(blank(FMT.szCoverLine, true));
+    return out;
+  }
+
+  function tocField(instr, hint) {
+    return '<w:p><w:pPr><w:spacing w:line="' + FMT.line + '" w:lineRule="auto"/></w:pPr>' +
+      '<w:r><w:fldChar w:fldCharType="begin" w:dirty="true"/></w:r>' +
+      '<w:r><w:instrText xml:space="preserve">' + esc(instr) + '</w:instrText></w:r>' +
+      '<w:r><w:fldChar w:fldCharType="separate"/></w:r>' +
+      '<w:r><w:rPr>' + RFONTS + '<w:color w:val="' + FMT.redFlag + '"/><w:sz w:val="' + FMT.szBody + '"/></w:rPr>' +
+      '<w:t xml:space="preserve">' + esc(hint) + '</w:t></w:r>' +
+      '<w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>';
+  }
+
+  function headingXml(text, level) {
+    var f = level === 1 ? KINDFMT.h1 : KINDFMT.front;
+    return P(R(text, { b: true, sz: f.sz }), { style: f.style, jc: 'center', keepNext: true });
+  }
+  function placeholderXml(label) {
+    return [
+      P(R('【待補】' + label + '：請於此處貼入內容，或回系統上傳該檔案後重新產生。',
+        { color: FMT.redFlag }), { indent: true, jc: 'both' })
+    ];
+  }
+
+  /* =====================================================================
+     5. 組裝整份 docx
+     ===================================================================== */
+  var SECT_BASE = '<w:pgSz w:w="' + FMT.pgW + '" w:h="' + FMT.pgH + '"/>' +
+    '<w:pgMar w:top="' + FMT.mTop + '" w:right="' + FMT.mRight + '" w:bottom="' + FMT.mBottom +
+    '" w:left="' + FMT.mLeft + '" w:header="' + FMT.header + '" w:footer="' + FMT.footer + '" w:gutter="0"/>' +
+    '<w:cols w:space="425"/><w:docGrid w:type="lines" w:linePitch="' + FMT.linePitch + '"/>';
+
+  function sectPr(o) {
+    return '<w:sectPr>' +
+      (o.type ? '<w:type w:val="' + o.type + '"/>' : '') +
+      '<w:footerReference w:type="default" r:id="' + o.footer + '"/>' +
+      SECT_BASE.replace('<w:cols', (o.numType || '') + '<w:cols') +
+      '</w:sectPr>';
+  }
+  function sectBreakP(o) { return '<w:p><w:pPr>' + sectPr(o) + '</w:pPr></w:p>'; }
+
+  function assemble(blocks, meta, opts) {
+    var brk = opts.oddPage ? 'oddPage' : 'nextPage';
+    var xml = [], i;
+    var romanFirst = '<w:pgNumType w:fmt="upperRoman" w:start="1"/>';
+    var romanCont = '<w:pgNumType w:fmt="upperRoman"/>';
+    var arabicFirst = '<w:pgNumType w:start="1"/>';
+
+    // 分節定義：每個區塊結束時放一個 sectPr，描述「該區塊所屬的節」
+    var sections = [];
+    blocks.forEach(function (b, idx) {
+      var o;
+      if (b.zone === 'cover') o = { type: null, footer: 'rIdF1', numType: '' };
+      else if (b.zone === 'front') o = { type: brk, footer: 'rIdF2', numType: b.firstOfZone ? romanFirst : romanCont };
+      else o = { type: brk, footer: 'rIdF3', numType: b.firstOfZone ? arabicFirst : '' };
+      sections.push(o);
+    });
+
+    // 每個區塊結束時放一個 sectPr，描述「該區塊自身所屬的節」；
+    // 最末節的 sectPr 直接掛在 w:body 之下。
+    blocks.forEach(function (b, idx) {
+      b.xml.forEach(function (x) { xml.push(x); });
+      if (idx < blocks.length - 1) xml.push(sectBreakP(sections[idx]));
+    });
+    xml.push(sectPr(sections[sections.length - 1]));
+    return DOC_OPEN + '<w:body>' + xml.join('') + '</w:body></w:document>';
+  }
+
+  /* ---------- styles.xml ---------- */
+  function stylesXml() {
+    function st(id, name, extra, pPr, rPr, qf) {
+      return '<w:style w:type="paragraph"' + (qf ? ' w:styleId="' + id + '"' : ' w:customStyle="1" w:styleId="' + id + '"') + '>' +
+        '<w:name w:val="' + name + '"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/>' +
+        '<w:qFormat/>' + (extra || '') +
+        '<w:pPr>' + pPr + '</w:pPr><w:rPr>' + RFONTS + rPr + '</w:rPr></w:style>';
+    }
+    var sp = '<w:spacing w:line="' + FMT.line + '" w:lineRule="auto"/>';
+    var tocTab = '<w:tabs><w:tab w:val="right" w:leader="dot" w:pos="' + FMT.tabToc + '"/></w:tabs>';
+    var s = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<w:styles' + NSDECL + '>' +
+      '<w:docDefaults><w:rPrDefault><w:rPr>' + RFONTS +
+      '<w:kern w:val="2"/><w:sz w:val="' + FMT.szBody + '"/><w:szCs w:val="' + FMT.szBody + '"/>' +
+      '<w:lang w:val="en-US" w:eastAsia="zh-TW" w:bidi="ar-SA"/></w:rPr></w:rPrDefault>' +
+      '<w:pPrDefault><w:pPr><w:widowControl w:val="0"/></w:pPr></w:pPrDefault></w:docDefaults>' +
+      '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/>' +
+      '<w:pPr>' + sp + '</w:pPr><w:rPr>' + RFONTS + '<w:sz w:val="' + FMT.szBody + '"/><w:szCs w:val="' + FMT.szBody + '"/></w:rPr></w:style>' +
+      '<w:style w:type="character" w:default="1" w:styleId="DefaultParagraphFont"><w:name w:val="Default Paragraph Font"/></w:style>' +
+      '<w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/>' +
+      '<w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/>' +
+      '<w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/>' +
+      '</w:tblCellMar></w:tblPr></w:style>' +
+      '<w:style w:type="numbering" w:default="1" w:styleId="NoList"><w:name w:val="No List"/></w:style>' +
+      // 章（18pt 粗體 置中）
+      st('Heading1', 'heading 1', '<w:link w:val="Heading1Char"/>',
+        sp + '<w:keepNext/><w:outlineLvl w:val="0"/><w:jc w:val="center"/>',
+        '<w:b/><w:bCs/><w:sz w:val="' + FMT.szH1 + '"/><w:szCs w:val="' + FMT.szH1 + '"/>', true) +
+      // 節（14pt 粗體）
+      st('Heading2', 'heading 2', '',
+        sp + '<w:keepNext/><w:outlineLvl w:val="1"/><w:jc w:val="both"/>',
+        '<w:b/><w:bCs/><w:sz w:val="' + FMT.szH2 + '"/><w:szCs w:val="' + FMT.szH2 + '"/>', true) +
+      // 小節（12pt 粗體）
+      st('Heading3', 'heading 3', '',
+        sp + '<w:keepNext/><w:outlineLvl w:val="2"/>',
+        '<w:b/><w:bCs/><w:sz w:val="' + FMT.szH3 + '"/><w:szCs w:val="' + FMT.szH3 + '"/>', true) +
+      // 前置標題（16pt 粗體 置中，列入目錄）
+      st('FrontTitle', '前置標題', '',
+        sp + '<w:keepNext/><w:outlineLvl w:val="0"/><w:jc w:val="center"/>',
+        '<w:b/><w:bCs/><w:sz w:val="' + FMT.szFront + '"/><w:szCs w:val="' + FMT.szFront + '"/>') +
+      // 圖說／表說（供自動圖、表目錄）
+      st('FigCap', '圖說', '', sp + '<w:keepLines/><w:jc w:val="center"/>',
+        '<w:sz w:val="' + FMT.szBody + '"/><w:szCs w:val="' + FMT.szBody + '"/>') +
+      st('TabCap', '表說', '', sp + '<w:keepNext/>',
+        '<w:sz w:val="' + FMT.szBody + '"/><w:szCs w:val="' + FMT.szBody + '"/>') +
+      st('ListParagraph', 'List Paragraph', '', sp + '<w:ind w:left="480"/><w:contextualSpacing/>', '', true) +
+      st('TOC1', 'toc 1', '', sp + tocTab, '') +
+      st('TOC2', 'toc 2', '', sp + tocTab + '<w:ind w:leftChars="100" w:left="240"/>', '') +
+      st('TOC3', 'toc 3', '', sp + tocTab + '<w:ind w:leftChars="200" w:left="480"/>', '') +
+      '<w:style w:type="paragraph" w:styleId="Footer"><w:name w:val="footer"/><w:basedOn w:val="Normal"/>' +
+      '<w:pPr><w:tabs><w:tab w:val="center" w:pos="4153"/><w:tab w:val="right" w:pos="8306"/></w:tabs>' +
+      '<w:snapToGrid w:val="0"/><w:spacing w:line="240" w:lineRule="auto"/></w:pPr>' +
+      '<w:rPr><w:rFonts w:ascii="Times New Roman" w:eastAsia="標楷體" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>' +
+      '<w:sz w:val="' + FMT.szBody + '"/><w:szCs w:val="' + FMT.szBody + '"/></w:rPr></w:style>' +
+      '<w:style w:type="character" w:styleId="PageNumber"><w:name w:val="page number"/>' +
+      '<w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/></w:rPr></w:style>' +
+      '<w:style w:type="character" w:customStyle="1" w:styleId="Heading1Char"><w:name w:val="heading 1 Char"/>' +
+      '<w:rPr>' + RFONTS + '<w:b/><w:sz w:val="' + FMT.szH1 + '"/></w:rPr></w:style>' +
+      '</w:styles>';
+    return s;
+  }
+
+  /* ---------- 頁尾 ---------- */
+  function footerXml(withNumber) {
+    if (!withNumber) {
+      return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+        '<w:p><w:pPr><w:pStyle w:val="Footer"/></w:pPr></w:p></w:ftr>';
+    }
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+      '<w:p><w:pPr><w:pStyle w:val="Footer"/>' +
+      '<w:framePr w:wrap="none" w:vAnchor="text" w:hAnchor="margin" w:xAlign="center" w:y="1"/>' +
+      '<w:rPr><w:rStyle w:val="PageNumber"/></w:rPr></w:pPr>' +
+      '<w:r><w:rPr><w:rStyle w:val="PageNumber"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r>' +
+      '<w:r><w:rPr><w:rStyle w:val="PageNumber"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r>' +
+      '<w:r><w:rPr><w:rStyle w:val="PageNumber"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r>' +
+      '<w:r><w:rPr><w:rStyle w:val="PageNumber"/><w:noProof/></w:rPr><w:t>1</w:t></w:r>' +
+      '<w:r><w:rPr><w:rStyle w:val="PageNumber"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r></w:p>' +
+      '<w:p><w:pPr><w:pStyle w:val="Footer"/></w:pPr></w:p></w:ftr>';
+  }
+
+  function settingsXml() {
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math">' +
+      '<w:zoom w:percent="120"/><w:defaultTabStop w:val="480"/>' +
+      '<w:displayHorizontalDrawingGridEvery w:val="0"/><w:displayVerticalDrawingGridEvery w:val="2"/>' +
+      '<w:characterSpacingControl w:val="compressPunctuation"/>' +
+      '<w:updateFields w:val="true"/>' +
+      '<w:compat><w:spaceForUL/><w:balanceSingleByteDoubleByteWidth/><w:doNotLeaveBackslashAlone/>' +
+      '<w:ulTrailSpace/><w:doNotExpandShiftReturn/><w:adjustLineHeightInTable/><w:useFELayout/>' +
+      '<w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/>' +
+      '</w:compat><w:themeFontLang w:val="en-US" w:eastAsia="zh-TW"/>' +
+      '<w:decimalSymbol w:val="."/><w:listSeparator w:val=","/></w:settings>';
+  }
+
+  function numberingXmlOut(store) {
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<w:numbering' + NSDECL + '>' +
+      store.abs.join('') + store.num.join('') + '</w:numbering>';
+  }
+
+  function contentTypesXml(exts) {
+    var defs = { rels: 'application/vnd.openxmlformats-package.relationships+xml', xml: 'application/xml' };
+    var mime = {
+      png: 'image/png', jpeg: 'image/jpeg', jpg: 'image/jpeg', gif: 'image/gif',
+      bmp: 'image/bmp', tiff: 'image/tiff', tif: 'image/tiff', emf: 'image/x-emf',
+      wmf: 'image/x-wmf', svg: 'image/svg+xml', webp: 'image/webp', jfif: 'image/jpeg'
+    };
+    exts.forEach(function (e) { if (mime[e]) defs[e] = mime[e]; });
+    var d = '';
+    for (var k in defs) d += '<Default Extension="' + k + '" ContentType="' + defs[k] + '"/>';
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' + d +
+      '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+      '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>' +
+      '<Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/>' +
+      '<Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/>' +
+      '<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>' +
+      '<Override PartName="/word/footer2.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>' +
+      '<Override PartName="/word/footer3.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>' +
+      '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>' +
+      '<Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>' +
+      '</Types>';
+  }
+
+  function docRelsXml(collected) {
+    var r = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rIdS" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+      '<Relationship Id="rIdSe" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/>' +
+      '<Relationship Id="rIdN" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/>' +
+      '<Relationship Id="rIdF1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>' +
+      '<Relationship Id="rIdF2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer2.xml"/>' +
+      '<Relationship Id="rIdF3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer3.xml"/>';
+    for (var k in collected.media) {
+      var m = collected.media[k];
+      r += '<Relationship Id="' + m.relId + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="' + m.newName + '"/>';
+    }
+    for (var k2 in collected.links) {
+      var l = collected.links[k2];
+      r += '<Relationship Id="' + l.relId + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="' + esc(l.target) + '" TargetMode="External"/>';
+    }
+    return r + '</Relationships>';
+  }
+
+  function corePropsXml(meta) {
+    var now = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" ' +
+      'xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" ' +
+      'xmlns:dcmitype="http://purl.org/dc/dcmitype/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' +
+      '<dc:title>' + esc(meta.titleZh || '') + '</dc:title>' +
+      '<dc:creator>' + esc(meta.student || '') + '</dc:creator>' +
+      '<cp:lastModifiedBy>' + esc(meta.student || '') + '</cp:lastModifiedBy>' +
+      '<dcterms:created xsi:type="dcterms:W3CDTF">' + now + '</dcterms:created>' +
+      '<dcterms:modified xsi:type="dcterms:W3CDTF">' + now + '</dcterms:modified>' +
+      '</cp:coreProperties>';
+  }
+  function appPropsXml() {
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" ' +
+      'xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">' +
+      '<Application>Microsoft Office Word</Application><AppVersion>16.0000</AppVersion></Properties>';
+  }
+  function pkgRelsXml() {
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>' +
+      '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>' +
+      '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/>' +
+      '</Relationships>';
+  }
+
+  /* =====================================================================
+     6. 主流程
+     ===================================================================== */
+  var ORDER = [
+    { key: 'cover', label: '封面', generated: true },
+    { key: 'front_extra', label: '審定書、授權書等前置文件', optional: true, multi: true, zone: 'front' },
+    { key: 'abs_zh', label: '中文摘要', zone: 'front', title: '中文摘要', level: 2 },
+    { key: 'abs_en', label: '英文摘要', zone: 'front', title: '英文摘要', level: 2 },
+    { key: 'ack', label: '誌謝', zone: 'front', title: '誌　　謝', level: 2 },
+    { key: 'toc', label: '目錄（自動產生）', generated: true, zone: 'front' },
+    { key: 'lof', label: '圖目錄（自動產生）', generated: true, zone: 'front' },
+    { key: 'lot', label: '表目錄（自動產生）', generated: true, zone: 'front' },
+    { key: 'ch', label: '本文各章', multi: true, zone: 'main' },
+    { key: 'ref', label: '參考文獻', zone: 'main', title: '參考文獻', level: 1 },
+    { key: 'app', label: '附錄', optional: true, multi: true, zone: 'main' }
+  ];
+
+  function buildThesis(input) {
+    // input: { meta, items:[{role, num, name, documentXml, relsXml, numberingXml, zip}], opts }
+    var opts = Object.assign({
+      stripRevisions: true, dropEmpty: false, indentBody: true, oddPage: true,
+      tableKeepSize: true, tableLine: FMT.tableLine
+    }, input.opts || {});
+    var meta = input.meta || {};
+    var collected = { media: {}, links: {}, seq: 0 };
+    var numStore = { abs: [], num: [] };
+    var report = { files: [], missing: [], warnings: [], outline: [], figs: [], tbls: [] };
+
+    var byRole = {};
+    input.items.forEach(function (it, idx) {
+      if (it.role === 'toc_src') {
+        report.warnings.push('「' + it.name + '」偵測為目錄檔，系統會自動產生目錄，此檔已略過。');
+        report.files.push({ name: it.name, role: 'toc_src', skipped: true });
+        return;
+      }
+      var res = processFile(it, idx, opts, collected, numStore);
+      (byRole[it.role] = byRole[it.role] || []).push({ item: it, res: res });
+      report.files.push({
+        name: it.name, role: it.role, num: it.num,
+        paras: res.stats.paras, figs: res.stats.figs, tabs: res.stats.tabs,
+        tables: res.stats.tables, images: res.stats.images,
+        notes: res.stats.notes, comments: res.stats.comments, dropped: res.stats.dropped,
+        tablesFitted: res.stats.tablesFitted,
+        fonts: res.fonts, smallRuns: res.smallRuns, outline: res.outline
+      });
+    });
+
+    if (byRole.ch) byRole.ch.sort(function (a, b) {
+      return (a.item.num || 99) - (b.item.num || 99);
+    });
+
+    var blocks = [];
+    function pushBlock(zone, xmlArr) {
+      blocks.push({ zone: zone, xml: xmlArr, firstOfZone: false });
+    }
+
+    pushBlock('cover', coverXml(meta));
+
+    ORDER.forEach(function (slot) {
+      if (slot.key === 'cover') return;
+      if (slot.key === 'toc') {
+        pushBlock('front', [headingXml('目　　錄', 1),
+          tocField('TOC \\o "1-3" \\t "前置標題,1" \\h \\z \\u', '請在 Word 中按 Ctrl+A，再按 F9 更新目錄')]);
+        return;
+      }
+      if (slot.key === 'lof') {
+        pushBlock('front', [headingXml('圖　目　錄', 1),
+          tocField('TOC \\h \\z \\t "圖說,1"', '請在 Word 中按 Ctrl+A，再按 F9 更新圖目錄')]);
+        return;
+      }
+      if (slot.key === 'lot') {
+        pushBlock('front', [headingXml('表　目　錄', 1),
+          tocField('TOC \\h \\z \\t "表說,1"', '請在 Word 中按 Ctrl+A，再按 F9 更新表目錄')]);
+        return;
+      }
+      var got = byRole[slot.key] || [];
+      if (!got.length) {
+        if (slot.optional) return;
+        report.missing.push(slot.label);
+        var ph = [];
+        if (slot.title) ph.push(headingXml(slot.title, slot.level === 1 ? 1 : 2));
+        else ph.push(headingXml('【待補】' + slot.label, 1));
+        ph = ph.concat(placeholderXml(slot.label));
+        pushBlock(slot.zone, ph);
+        return;
+      }
+      got.forEach(function (g) {
+        var xmlArr = g.res.xml.slice();
+        var hasTitle = g.res.outline.some(function (o) {
+          return (o.kind === 'h1' || o.kind === 'front');
+        });
+        if (!hasTitle && slot.title) xmlArr.unshift(headingXml(slot.title, slot.level === 1 ? 1 : 2));
+        if (!hasTitle && slot.key === 'ch') {
+          var n = g.item.num;
+          var cnNames = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+          xmlArr.unshift(headingXml('第' + (cnNames[n] || '？') + '章　【待補章名】', 1));
+          report.warnings.push('「' + g.item.name + '」未偵測到章標題，已自動插入標題列，請確認章名。');
+        }
+        pushBlock(slot.zone, xmlArr);
+        report.outline = report.outline.concat(g.res.outline);
+        report.figs = report.figs.concat(g.res.figs);
+        report.tbls = report.tbls.concat(g.res.tbls);
+      });
+    });
+
+    // 標記每一區的第一個區塊（供頁碼重新起算）
+    var seenFront = false, seenMain = false;
+    blocks.forEach(function (b) {
+      if (b.zone === 'front' && !seenFront) { b.firstOfZone = true; seenFront = true; }
+      if (b.zone === 'main' && !seenMain) { b.firstOfZone = true; seenMain = true; }
+    });
+
+    var documentXml = assemble(blocks, meta, opts);
+
+    /* ---- 打包 ---- */
+    var zip = new JSZip();
+    var exts = {};
+    for (var k in collected.media) exts[collected.media[k].ext] = true;
+    zip.file('[Content_Types].xml', contentTypesXml(Object.keys(exts)));
+    zip.folder('_rels').file('.rels', pkgRelsXml());
+    zip.folder('docProps').file('core.xml', corePropsXml(meta));
+    zip.folder('docProps').file('app.xml', appPropsXml());
+    var w = zip.folder('word');
+    w.file('document.xml', documentXml);
+    w.file('styles.xml', stylesXml());
+    w.file('settings.xml', settingsXml());
+    w.file('numbering.xml', numberingXmlOut(numStore));
+    w.file('footer1.xml', footerXml(false));
+    w.file('footer2.xml', footerXml(true));
+    w.file('footer3.xml', footerXml(true));
+    w.folder('_rels').file('document.xml.rels', docRelsXml(collected));
+
+    var jobs = [];
+    Object.keys(collected.media).forEach(function (k) {
+      var m = collected.media[k];
+      var src = input.items[m.fileIdx];
+      var path = 'word/' + m.source.replace(/^\.\//, '');
+      var f = src.zip.file(path) || src.zip.file(m.source);
+      if (!f) { report.warnings.push('找不到圖檔 ' + m.source + '，已略過。'); return; }
+      jobs.push(f.async('uint8array').then(function (data) {
+        w.file(m.newName, data);
+      }));
+    });
+
+    return Promise.all(jobs).then(function () {
+      return { zip: zip, report: report, documentXml: documentXml };
+    });
+  }
+
+  /* ---------- 檢核：編號連續性 ---------- */
+  function auditNumbering(report) {
+    var issues = [];
+    var chaps = [], secs = {}, subs = {};
+    report.outline.forEach(function (o) {
+      var m;
+      if ((m = o.text.match(RE.chap))) chaps.push(cn2num(m[1]));
+      else if ((m = o.text.match(RE.sub))) {
+        var kk = m[1] + '.' + m[2];
+        (subs[kk] = subs[kk] || []).push(parseInt(m[3], 10));
+      } else if ((m = o.text.match(RE.sec))) {
+        (secs[m[1]] = secs[m[1]] || []).push(parseInt(m[2], 10));
+      }
+    });
+    chaps.forEach(function (n, i) {
+      if (n !== i + 1) issues.push('章次不連續：第 ' + (i + 1) + ' 個章標題編號為「第' + n + '章」。');
+    });
+    Object.keys(secs).forEach(function (c) {
+      secs[c].forEach(function (n, i) {
+        if (n !== i + 1) issues.push('節次不連續：' + c + '.' + n + '（預期 ' + c + '.' + (i + 1) + '）。');
+      });
+    });
+    Object.keys(subs).forEach(function (c) {
+      subs[c].forEach(function (n, i) {
+        if (n !== i + 1) issues.push('小節次不連續：' + c + '.' + n + '（預期 ' + c + '.' + (i + 1) + '）。');
+      });
+    });
+    function seqCheck(list, label, re) {
+      var g = {}, all = new RegExp(re.source.replace(/^\^/, ''), 'g');
+      list.forEach(function (t) {
+        var mm, n = 0;
+        all.lastIndex = 0;
+        while ((mm = all.exec(t))) {
+          n++;
+          (g[mm[1]] = g[mm[1]] || []).push(parseInt(mm[2], 10));
+        }
+        if (n > 1) issues.push('同一行說明文字含 ' + n + ' 個' + label + '號（' + t.slice(0, 30) +
+          '），自動' + label + '目錄只會列出一筆，建議拆為各自獨立的' + label + '說。');
+      });
+      Object.keys(g).forEach(function (c) {
+        g[c].forEach(function (n, i) {
+          if (n !== i + 1) issues.push(label + '編號不連續：' + label + c + '-' + n + '（預期 ' + label + c + '-' + (i + 1) + '）。');
+        });
+      });
+    }
+    seqCheck(report.figs, '圖', RE.fig);
+    seqCheck(report.tbls, '表', RE.tab);
+    return issues;
+  }
+
+  /* ---------- 上傳當下的輕量掃描（供檢核表） ---------- */
+  function scanFile(documentXml) {
+    var dom = parser().parseFromString(documentXml, 'application/xml');
+    var body = tags(dom, 'w:body')[0];
+    var r = {
+      paras: 0, images: 0, tables: 0, figs: [], tbls: [], outline: [],
+      fonts: {}, smallSz: 0, smallSzTable: 0, revisions: 0, fields: 0, notes: 0, comments: 0,
+      empties: 0, chars: 0, wideTables: 0
+    };
+    if (!body) return r;
+    r.revisions = tags(body, 'w:ins').length + tags(body, 'w:del').length;
+    r.fields = tags(body, 'w:instrText').length + tags(body, 'w:fldSimple').length;
+    r.notes = tags(body, 'w:footnoteReference').length + tags(body, 'w:endnoteReference').length;
+    r.comments = tags(body, 'w:commentReference').length;
+    r.tables = tags(body, 'w:tbl').length;
+    tags(body, 'w:tbl').forEach(function (t) {
+      var g = kids(t).filter(function (c) { return c.tagName === 'w:tblGrid'; })[0];
+      if (!g) return;
+      var tot = 0;
+      kids(g).forEach(function (c) {
+        if (c.tagName === 'w:gridCol') tot += parseInt(c.getAttribute('w:w') || '0', 10);
+      });
+      var ind = 0;
+      var tp = kids(t).filter(function (c) { return c.tagName === 'w:tblPr'; })[0];
+      if (tp) {
+        var ti = kids(tp).filter(function (c) { return c.tagName === 'w:tblInd'; })[0];
+        if (ti && (ti.getAttribute('w:type') || 'dxa') === 'dxa')
+          ind = parseInt(ti.getAttribute('w:w') || '0', 10);
+      }
+      if (tot + ind > FMT.textW) r.wideTables++;
+    });
+    tags(body, 'w:rFonts').forEach(function (f) {
+      var v = f.getAttribute('w:eastAsia');
+      if (v) r.fonts[v] = (r.fonts[v] || 0) + 1;
+    });
+    tags(body, 'w:sz').forEach(function (s) {
+      var v = parseInt(s.getAttribute('w:val') || '0', 10);
+      if (v && v < FMT.szBody) r.smallSz++;
+    });
+    tags(body, 'w:tbl').forEach(function (t) {
+      tags(t, 'w:sz').forEach(function (s) {
+        var v = parseInt(s.getAttribute('w:val') || '0', 10);
+        if (v && v < FMT.szBody) r.smallSzTable++;
+      });
+    });
+    kids(body).forEach(function (el) {
+      if (el.tagName !== 'w:p') return;
+      r.paras++;
+      var info = classifyParagraph(el);
+      r.chars += info.text.length;
+      if (info.hasImg) r.images++;
+      if (info.kind === 'empty') r.empties++;
+      if (info.kind === 'figcap') r.figs.push(info.text);
+      if (info.kind === 'tabcap') r.tbls.push(info.text);
+      if (['h1', 'h2', 'h3', 'front'].indexOf(info.kind) >= 0)
+        r.outline.push({ kind: info.kind, text: info.text });
+    });
+    return r;
+  }
+
+  global.ThesisCore = {
+    FMT: FMT, ORDER: ORDER, RE: RE,
+    readDocx: readDocx, detectRole: detectRole, buildThesis: buildThesis,
+    auditNumbering: auditNumbering, cn2num: cn2num, scanFile: scanFile
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+(function(){
+'use strict';
+var C = window.ThesisCore;
+var files = [];   // {name, size, documentXml, relsXml, numberingXml, zip, role, num, scan}
+var ROLE_OPTIONS = [
+  ['abs_zh','中文摘要'],['abs_en','英文摘要'],['ack','誌謝'],
+  ['ch','本文章節'],['ref','參考文獻'],['app','附錄'],
+  ['front_extra','審定書／授權書等前置文件'],['skip','不納入合併']
+];
+var SLOTS = [
+  {key:'cover',label:'封面',gen:true},
+  {key:'front_extra',label:'審定書、授權書等前置文件',opt:true},
+  {key:'abs_zh',label:'中文摘要'},
+  {key:'abs_en',label:'英文摘要'},
+  {key:'ack',label:'誌謝'},
+  {key:'toc',label:'目錄',gen:true},
+  {key:'lof',label:'圖目錄',gen:true},
+  {key:'lot',label:'表目錄',gen:true},
+  {key:'ch',label:'本文各章'},
+  {key:'ref',label:'參考文獻'},
+  {key:'app',label:'附錄',opt:true}
+];
+
+var $ = function(id){ return document.getElementById(id); };
+
+/* ---------- 系所下拉連動 ---------- */
+$('dept').addEventListener('change', function(){ $('deptText').value = this.value; });
+
+/* ---------- 上傳 ---------- */
+var drop = $('drop'), picker = $('picker');
+drop.addEventListener('click', function(){ picker.click(); });
+drop.addEventListener('dragover', function(e){ e.preventDefault(); drop.classList.add('on'); });
+drop.addEventListener('dragleave', function(){ drop.classList.remove('on'); });
+drop.addEventListener('drop', function(e){
+  e.preventDefault(); drop.classList.remove('on');
+  handle(e.dataTransfer.files);
+});
+picker.addEventListener('change', function(){ handle(picker.files); picker.value=''; });
+
+function handle(list){
+  var arr = Array.prototype.slice.call(list).filter(function(f){
+    return /\.docx$/i.test(f.name);
+  });
+  if (!arr.length) { setStatus('err','請選擇 .docx 檔案。'); return; }
+  setStatus('busy','讀取中…');
+  var jobs = arr.map(function(f){
+    return f.arrayBuffer().then(function(buf){
+      return JSZip.loadAsync(buf).then(function(zip){
+        return C.readDocx(zip).then(function(p){
+          var plain = p.documentXml.replace(/<[^>]+>/g,' ');
+          var det = C.detectRole(plain, f.name);
+          var scan = C.scanFile(p.documentXml);
+          if (det.role==='ch' && det.num==null) {
+            var m = plain.match(/第\s*([一二三四五六七八九十]+)\s*章/);
+            if (m) det.num = C.cn2num(m[1]);
+          }
+          files.push(Object.assign(p,{
+            name:f.name, size:f.size, role:det.role==='toc_src'?'skip':det.role,
+            num:det.num||null, scan:scan
+          }));
+        });
+      });
+    }).catch(function(err){
+      setStatus('err','「'+f.name+'」無法讀取：'+err.message);
+    });
+  });
+  Promise.all(jobs).then(function(){
+    sortFiles(); render(); setStatus('','');
+  });
+}
+
+function sortFiles(){
+  var rank = {front_extra:1, abs_zh:2, abs_en:3, ack:4, ch:5, ref:6, app:7, skip:9};
+  files.sort(function(a,b){
+    var d = (rank[a.role]||8)-(rank[b.role]||8);
+    if (d) return d;
+    if (a.role==='ch') return (a.num||99)-(b.num||99);
+    return 0;
+  });
+}
+
+/* ---------- 列表 ---------- */
+function render(){
+  var tb = document.querySelector('#filesTable tbody');
+  tb.innerHTML = '';
+  $('filesWrap').style.display = files.length ? 'block' : 'none';
+  files.forEach(function(f, i){
+    var tr = document.createElement('tr');
+    var sel = '<select data-i="'+i+'" class="roleSel">' + ROLE_OPTIONS.map(function(o){
+      return '<option value="'+o[0]+'"'+(f.role===o[0]?' selected':'')+'>'+o[1]+'</option>';
+    }).join('') + '</select>';
+    var numIn = f.role==='ch'
+      ? '<input type="number" class="numIn" data-i="'+i+'" value="'+(f.num||'')+'" min="1" max="12" style="width:60px">'
+      : '<span style="color:var(--mute)">—</span>';
+    tr.innerHTML =
+      '<td class="fname" title="'+esc(f.name)+'">'+esc(f.name)+'</td>'+
+      '<td>'+sel+'</td><td>'+numIn+'</td>'+
+      '<td class="num">'+f.scan.paras+'</td>'+
+      '<td class="num">'+f.scan.figs.length+'</td>'+
+      '<td class="num">'+f.scan.tbls.length+'</td>'+
+      '<td class="num">'+f.scan.images+'</td>'+
+      '<td><button class="icon" data-up="'+i+'">↑</button> '+
+      '<button class="icon" data-down="'+i+'">↓</button> '+
+      '<button class="icon" data-del="'+i+'">移除</button></td>';
+    tb.appendChild(tr);
+  });
+  tb.querySelectorAll('.roleSel').forEach(function(s){
+    s.addEventListener('change', function(){
+      files[+this.dataset.i].role = this.value;
+      render(); audit();
+    });
+  });
+  tb.querySelectorAll('.numIn').forEach(function(s){
+    s.addEventListener('change', function(){
+      files[+this.dataset.i].num = parseInt(this.value,10)||null;
+      sortFiles(); render(); audit();
+    });
+  });
+  tb.querySelectorAll('[data-up]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var i = +this.dataset.up; if (i<1) return;
+      var t = files[i-1]; files[i-1]=files[i]; files[i]=t; render(); audit();
+    });
+  });
+  tb.querySelectorAll('[data-down]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var i = +this.dataset.down; if (i>=files.length-1) return;
+      var t = files[i+1]; files[i+1]=files[i]; files[i]=t; render(); audit();
+    });
+  });
+  tb.querySelectorAll('[data-del]').forEach(function(b){
+    b.addEventListener('click', function(){
+      files.splice(+this.dataset.del,1); render(); audit();
+    });
+  });
+  audit();
+  $('go').disabled = !files.some(function(f){ return f.role!=='skip'; });
+}
+
+function esc(s){ return String(s).replace(/[&<>"]/g,function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+/* ---------- 檢核 ---------- */
+function audit(){
+  var ol = $('orderList'); ol.innerHTML='';
+  var n = 0, missing = [];
+  SLOTS.forEach(function(s){
+    var got = files.filter(function(f){ return f.role===s.key; });
+    if (s.gen){
+      n++;
+      ol.innerHTML += li(n, s.label, '<span class="tag gen">系統自動產生</span>');
+      return;
+    }
+    if (!got.length){
+      n++;
+      if (s.opt) ol.innerHTML += li(n, s.label, '<span class="tag opt">未提供（可省略）</span>');
+      else {
+        missing.push(s.label);
+        ol.innerHTML += li(n, s.label, '<span class="tag miss">缺少，將插入標題與待補字樣</span>');
+      }
+      return;
+    }
+    got.forEach(function(g){
+      n++;
+      var t = s.key==='ch' && g.num ? s.label+'：第'+g.num+'章' : s.label;
+      ol.innerHTML += li(n, t, '<span class="tag ok">'+esc(g.name)+'</span>');
+    });
+  });
+  if (!files.length) ol.innerHTML = '<li><span class="seq">1</span>尚未上傳檔案</li>';
+
+  // 問題清單
+  var rep = {outline:[], figs:[], tbls:[]};
+  files.forEach(function(f){
+    if (f.role==='skip') return;
+    rep.outline = rep.outline.concat(f.scan.outline);
+    rep.figs = rep.figs.concat(f.scan.figs);
+    rep.tbls = rep.tbls.concat(f.scan.tbls);
+  });
+  var issues = files.length ? C.auditNumbering(rep) : [];
+  var warn = [], ok = [];
+  var m = $('titleZh').value && $('titleEn').value && $('student').value && $('advisor').value && $('yy').value;
+  if (!m) warn.push('步驟一的基本資料尚未填寫完整，封面會出現紅字【待補】。');
+  var badFont = {}, small = 0, smallT = 0, revs = 0, notes = 0, cmts = 0, flds = 0, wide = 0;
+  files.forEach(function(f){
+    if (f.role==='skip') return;
+    Object.keys(f.scan.fonts).forEach(function(k){
+      if (k!=='標楷體') badFont[k] = (badFont[k]||0)+f.scan.fonts[k];
+    });
+    small += f.scan.smallSz; smallT += f.scan.smallSzTable; revs += f.scan.revisions;
+    wide += f.scan.wideTables;
+    notes += f.scan.notes; cmts += f.scan.comments; flds += f.scan.fields;
+  });
+  var fk = Object.keys(badFont);
+  if (fk.length) warn.push('原檔使用了非標楷體的中文字型（'+fk.slice(0,4).join('、')+
+    (fk.length>4?' 等':'')+'），產生時會一律改為標楷體。');
+  if (small) warn.push('原檔有 '+small+' 處字級小於 12pt（其中表格內 '+smallT+
+    ' 處）。表格以外會一律放大為 12pt；表格內預設保留原字級，以免欄寬不足，可在步驟四改變。');
+  if (wide) warn.push('原檔有 '+wide+' 個表格寬度超出版面（含表格縮排），產生時會歸零表格縮排並依比例縮小欄寬，使其貼齊左右邊界。');
+  if (revs) warn.push('原檔含 '+revs+' 處修訂標記，已勾選的選項會將其接受並清除。');
+  if (notes) warn.push('原檔含 '+notes+' 個腳註或尾註，合併時不會併入，請改以文中引註處理。');
+  if (cmts) warn.push('原檔含 '+cmts+' 則註解，合併時不會併入。');
+  if (flds) warn.push('原檔含 '+flds+' 個 Word 欄位（交互參照等），合併時會轉為固定文字。');
+  if (rep.figs.length) ok.push('偵測到圖說 '+rep.figs.length+' 筆，將自動建立圖目錄。');
+  if (rep.tbls.length) ok.push('偵測到表說 '+rep.tbls.length+' 筆，將自動建立表目錄。');
+  if (rep.outline.length) ok.push('偵測到章節標題 '+rep.outline.length+' 筆，將自動建立目錄。');
+
+  var html = '';
+  if (missing.length) html += block('缺少的部分', missing.map(function(x){
+    return '尚未上傳：'+x; }), 'err');
+  if (issues.length) html += block('編號檢核', issues, 'err');
+  if (warn.length) html += block('格式調整提醒', warn, 'warn');
+  if (ok.length) html += block('已通過', ok, 'ok');
+  if (!files.length) html = '<p class="hint" style="margin:0">上傳檔案後，這裡會列出缺漏與格式問題。</p>';
+  $('issuesWrap').innerHTML = html;
+}
+function li(n, label, tag){
+  return '<li><span class="seq">'+n+'</span><span style="flex:1">'+label+'</span>'+tag+'</li>';
+}
+function block(title, arr, cls){
+  return '<p style="margin:10px 0 4px;font-weight:600;font-size:14px">'+title+'</p>'+
+    '<ul class="issue">'+arr.map(function(x){
+      return '<li class="'+cls+'">'+esc(x)+'</li>'; }).join('')+'</ul>';
+}
+
+['titleZh','titleEn','student','advisor','yy'].forEach(function(id){
+  $(id).addEventListener('input', audit);
+});
+
+/* ---------- 下載（相容於 claude.ai 預覽框與一般網頁） ---------- */
+function saveFile(blob, filename){
+  function fallback(){
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 8000);
+  }
+  if (window.claude && typeof window.claude.use === 'function'){
+    window.claude.use('downloads').then(function(d){
+      if (!d) { fallback(); return; }
+      d.save({filename: filename, data: blob}).catch(function(){
+        return blob.arrayBuffer().then(function(buf){
+          return d.save({filename: filename, data: new Uint8Array(buf)});
+        });
+      }).catch(fallback);
+    }).catch(fallback);
+  } else fallback();
+}
+
+/* ---------- 產生 ---------- */
+function setStatus(cls, msg){
+  var s = $('status'); s.className = cls||''; s.innerHTML = msg||'';
+}
+$('go').addEventListener('click', function(){
+  var btn = this; btn.disabled = true;
+  setStatus('busy','正在重新排版與合併，檔案較大時需要數十秒，請勿關閉視窗…');
+  var items = files.filter(function(f){ return f.role!=='skip'; });
+  var meta = {
+    dept: $('deptText').value || $('dept').value,
+    titleZh: $('titleZh').value.trim(),
+    subtitleZh: $('subtitleZh').value.trim(),
+    titleEn: $('titleEn').value.trim(),
+    student: $('student').value.trim(),
+    advisor: $('advisor').value.trim(),
+    y: $('yy').value.trim(), mo: $('mm').value.trim(), d: $('dd').value.trim()
+  };
+  setTimeout(function(){
+    C.buildThesis({
+      meta: meta, items: items,
+      opts: {
+        oddPage: $('optOdd').checked,
+        stripRevisions: $('optRev').checked,
+        indentBody: $('optIndent').checked,
+        dropEmpty: $('optEmpty').checked,
+        tableKeepSize: !$('optTableSz').checked,
+        tableLine: parseInt($('optTblLine').value, 10)
+      }
+    }).then(function(out){
+      return out.zip.generateAsync({type:'blob', compression:'DEFLATE',
+        compressionOptions:{level:6},
+        mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+      }).then(function(blob){
+        var base = (meta.student? meta.student+'_':'') +
+          (meta.titleZh? meta.titleZh.slice(0,20) : '碩士論文') + '_合併版';
+        var fname = base.replace(/[\\/:*?"<>|]/g,'') + '.docx';
+        saveFile(blob, fname);
+        var extra = out.report.warnings.length
+          ? '<ul class="issue" style="margin-top:6px">'+out.report.warnings.map(function(w){
+              return '<li class="warn">'+esc(w)+'</li>'; }).join('')+'</ul>' : '';
+        setStatus('done','已產生合併檔案並開始下載（約 '+(blob.size/1048576).toFixed(1)+
+          ' MB）。用 Word 開啟後，請在「是否更新功能變數」的詢問中按「是」。'+extra);
+        btn.disabled = false;
+      });
+    }).catch(function(err){
+      setStatus('err','產生失敗：'+err.message+'。請確認上傳的檔案可在 Word 正常開啟，或移除可疑檔案後再試。');
+      btn.disabled = false;
+      if (window.console) console.error(err);
+    });
+  }, 60);
+});
+
+audit();
+})();
+</script>
+</body>
+</html>
